@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sala Navideña 3D - Móvil y Tablet</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #111;
+      color: #fff;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 10px 14px;
+      border-radius: 12px;
+      max-width: 520px;
+      line-height: 1.35;
+      font-size: 13px;
+      border: 1px solid rgba(255,255,255,0.16);
+      pointer-events: none;
+    }
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      margin: -5px 0 0 -5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      z-index: 10;
+      pointer-events: none;
+    }
+    #prompt {
+      position: fixed;
+      bottom: 135px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.82);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      display: none;
+      z-index: 12;
+      border: 1px solid #ffd166;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Joystick táctil */
+    #joystickZone {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      z-index: 15;
+      touch-action: none;
+    }
+    #joystickKnob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin: -24px 0 0 -24px;
+      border-radius: 50%;
+      background: rgba(255, 209, 102, 0.88);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+
+    /* Botón de interacción táctil */
+    #interactBtn {
+      position: fixed;
+      bottom: 34px;
+      right: 26px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(230, 57, 70, 0.9);
+      border: 3px solid #ffd166;
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      touch-action: none;
+    }
+    #interactBtn:active {
+      transform: scale(0.94);
+      background: #c1121f;
+    }
+
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 30, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      text-align: center;
+      padding: 20px;
+    }
+    #startOverlay button {
+      margin-top: 18px;
+      padding: 13px 28px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      background: #e63946;
+      color: #fff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="startOverlay">
+    <h2>🎄 Sala Navideña 3D</h2>
+    <p style="margin-top:10px; max-width:440px; color:#ddd; font-size:14px; line-height:1.45;">
+      Usa el <b>joystick izquierdo</b> para caminar, <b>arrastra con un dedo</b> para mirar y toca el botón <b>USAR</b> para interactuar.
+    </p>
+    <button id="playBtn">Jugar</button>
+  </div>
+
+  <div id="hud">
+    <div><b>Misión:</b> <span id="missionText">Busca la estrella dorada en la sala.</span></div>
+    <div style="margin-top:4px; font-size:11px; color:#ccc;">
+      Táctil: Joystick + Arrastrar para mirar · PC: WASD + Ratón + E
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+
+  <div id="joystickZone">
+    <div id="joystickKnob"></div>
+  </div>
+  <button id="interactBtn">USAR</button>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2232);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.7, 5.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    // Luces
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const dirLight = new THREE.DirectionalLight(0xfff3d6, 1.1);
+    dirLight.position.set(5, 10, 6);
+    scene.add(dirLight);
+
+    const treeLight = new THREE.PointLight(0xffd166, 0, 10);
+    treeLight.position.set(-2.5, 2.2, -2.5);
+    scene.add(treeLight);
+
+    // Sala
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 0.3), wallMat);
+    backWall.position.set(0, 2.5, -7);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5, 14), wallMat);
+    leftWall.position.set(-7, 2.5, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5, 14), wallMat);
+    rightWall.position.set(7, 2.5, 0);
+    scene.add(backWall, leftWall, rightWall);
+
+    // Árbol de Navidad
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(-2.5, 0, -2.5);
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.25, 0.6, 12),
+      new THREE.MeshStandardMaterial({ color: 0x4e342e })
+    );
+    trunk.position.y = 0.3;
+    treeGroup.add(trunk);
+
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.7 });
+    const cone1 = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.8, 16), foliageMat);
+    cone1.position.y = 1.3;
+    const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 16), foliageMat);
+    cone2.position.y = 2.2;
+    const cone3 = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 16), foliageMat);
+    cone3.position.y = 2.95;
+    treeGroup.add(cone1, cone2, cone3);
+
+    const ornaments = [];
+    const ornamentColors = [0xff4d6d, 0xffbe0b, 0x3a86ff, 0xfb5607];
+    for (let i = 0; i < 10; i++) {
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshStandardMaterial({
+          color: ornamentColors[i % ornamentColors.length],
+          emissive: 0x000000
+        })
+      );
+      const angle = i * 1.1;
+      const radius = 0.65 - (i * 0.035);
+      orb.position.set(Math.cos(angle) * radius, 1.1 + i * 0.17, Math.sin(angle) * radius);
+      treeGroup.add(orb);
+      ornaments.push(orb);
+    }
+
+    const topStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.8 })
+    );
+    topStar.position.set(0, 3.7, 0);
+    topStar.visible = false;
+    treeGroup.add(topStar);
+    scene.add(treeGroup);
+
+    // Estrella para buscar
+    const pickupStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.5 })
+    );
+    pickupStar.position.set(4.5, 0.6, -4.5);
+    scene.add(pickupStar);
+
+    // Timbre
+    const doorbell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd90429 })
+    );
+    doorbell.rotation.x = Math.PI / 2;
+    doorbell.position.set(2.8, 1.4, -6.82);
+    scene.add(doorbell);
+
+    // Personaje con bufanda rosa y regalo
+    const characterGroup = new THREE.Group();
+    characterGroup.position.set(5.2, 0, -2.0);
+    characterGroup.visible = false;
+
+    const bodyMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 20, 20),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    bodyMesh.scale.set(1, 1.15, 0.95);
+    bodyMesh.position.y = 0.55;
+    characterGroup.add(bodyMesh);
+
+    const scarfMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.09, 10, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf4a2b8 })
+    );
+    scarfMesh.rotation.x = Math.PI / 2;
+    scarfMesh.position.y = 0.72;
+    characterGroup.add(scarfMesh);
+
+    const giftBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.32, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xe63946 })
+    );
+    giftBox.position.set(0.38, 0.55, 0.35);
+    characterGroup.add(giftBox);
+    scene.add(characterGroup);
+
+    // Televisión
+    const tvGroup = new THREE.Group();
+    tvGroup.position.set(2.5, 1.2, -6.6);
+
+    const tvFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 1.3, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0x222222 })
+    );
+    tvGroup.add(tvFrame);
+
+    const tvCanvas = document.createElement('canvas');
+    tvCanvas.width = 512;
+    tvCanvas.height = 256;
+    const ctx = tvCanvas.getContext('2d');
+    const tvTexture = new THREE.CanvasTexture(tvCanvas);
+
+    function drawTvScreen(message, subtext) {
+      ctx.fillStyle = '#0d1b2a';
+      ctx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, tvCanvas.width - 24, tvCanvas.height - 24);
+
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 46px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, tvCanvas.width / 2, 118);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '24px Arial';
+      ctx.fillText(subtext, tvCanvas.width / 2, 168);
+      tvTexture.needsUpdate = true;
+    }
+    drawTvScreen('TV APAGADA', 'Pon el CD aquí cuando lo tengas');
+
+    const tvScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.98, 1.08),
+      new THREE.MeshBasicMaterial({ map: tvTexture })
+    );
+    tvScreen.position.z = 0.1;
+    tvGroup.add(tvScreen);
+    scene.add(tvGroup);
+
+    // Sonido de timbre
+    function playDoorbellSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const now = audioCtx.currentTime;
+
+      [660, 520].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+        gain.gain.setValueAtTime(0.2, now + idx * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.22 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.22);
+        osc.stop(now + idx * 0.22 + 0.45);
+      });
+    }
+
+    // Estado del juego
+    let stage = 0;
+    let charWalkingToBell = false;
+    let bellRang = false;
+
+    const missionText = document.getElementById('missionText');
+    const promptEl = document.getElementById('prompt');
+    const startOverlay = document.getElementById('startOverlay');
+    const playBtn = document.getElementById('playBtn');
+    const interactBtn = document.getElementById('interactBtn');
+
+    playBtn.addEventListener('click', () => {
+      startOverlay.style.display = 'none';
+      if (!('ontouchstart' in window)) {
+        renderer.domElement.requestPointerLock?.();
+      }
+    });
+
+    // Rotación de cámara (táctil + ratón)
+    let yaw = 0;
+    let pitch = 0;
+    camera.rotation.order = 'YXZ';
+
+    let lookTouchId = null;
+    let lastLookX = 0;
+    let lastLookY = 0;
+
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      for (const touch of e.changedTouches) {
+        if (lookTouchId === null && touch.clientX > window.innerWidth * 0.35) {
+          lookTouchId = touch.identifier;
+          lastLookX = touch.clientX;
+          lastLookY = touch.clientY;
+        }
+      }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === lookTouchId) {
+          const dx = touch.clientX - lastLookX;
+          const dy = touch.clientY - lastLookY;
+          lastLookX = touch.clientX;
+          lastLookY = touch.clientY;
+
+          yaw -= dx * 0.0055;
+          pitch -= dy * 0.0055;
+          pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+          camera.rotation.y = yaw;
+          camera.rotation.x = pitch;
+        }
+      }
+    }, { passive: true });
+
+    function releaseLookTouch(e) {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === lookTouchId) {
+          lookTouchId = null;
+        }
+      }
+    }
+    renderer.domElement.addEventListener('touchend', releaseLookTouch);
+    renderer.domElement.addEventListener('touchcancel', releaseLookTouch);
+
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === renderer.domElement) {
+        yaw -= e.movementX * 0.0022;
+        pitch -= e.movementY * 0.0022;
+        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+      }
+    });
+
+    // Joystick táctil
+    const joystickZone = document.getElementById('joystickZone');
+    const joystickKnob = document.getElementById('joystickKnob');
+    let joyTouchId = null;
+    let joyX = 0;
+    let joyY = 0;
+    const maxJoyDist = 36;
+
+    joystickZone.addEventListener('touchstart', (e) => {
+      const touch = e.changedTouches[0];
+      joyTouchId = touch.identifier;
+      updateJoystick(touch.clientX, touch.clientY);
+    }, { passive: true });
+
+    joystickZone.addEventListener('touchmove', (e) => {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === joyTouchId) {
+          updateJoystick(touch.clientX, touch.clientY);
+        }
+      }
+    }, { passive: true });
+
+    function resetJoystick() {
+      joyTouchId = null;
+      joyX = 0;
+      joyY = 0;
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+    joystickZone.addEventListener('touchend', resetJoystick);
+    joystickZone.addEventListener('touchcancel', resetJoystick);
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxJoyDist) {
+        dx = (dx / dist) * maxJoyDist;
+        dy = (dy / dist) * maxJoyDist;
+      }
+
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyX = dx / maxJoyDist;
+      joyY = dy / maxJoyDist;
+    }
+
+    // Teclado opcional para PC
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE') handleInteract();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    interactBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      handleInteract();
+    }, { passive: false });
+    interactBtn.addEventListener('click', handleInteract);
+
+    function setPrompt(text) {
+      if (text) {
+        promptEl.textContent = text;
+        promptEl.style.display = 'block';
+      } else {
+        promptEl.style.display = 'none';
+      }
+    }
+
+    function handleInteract() {
+      const camPos = camera.position;
+
+      if (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.3) {
+        pickupStar.visible = false;
+        stage = 1;
+        missionText.textContent = 'Lleva la estrella al árbol y toca USAR para encenderlo.';
+      } else if (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) {
+        topStar.visible = true;
+        treeLight.intensity = 3.5;
+        ornaments.forEach((orb) => {
+          orb.material.emissive.setHex(orb.material.color.getHex());
+          orb.material.emissiveIntensity = 0.65;
+        });
+        stage = 2;
+        characterGroup.visible = true;
+        charWalkingToBell = true;
+        missionText.textContent = '¡El árbol está encendido! Mira hacia el timbre...';
+      } else if (stage === 3 && camPos.distanceTo(characterGroup.position) < 2.7) {
+        giftBox.visible = false;
+        stage = 4;
+        missionText.textContent = 'Recibiste un CD dentro del regalo. Llévalo a la televisión y toca USAR.';
+      } else if (stage === 4 && camPos.distanceTo(tvGroup.position) < 3.1) {
+        drawTvScreen('¡Feliz Navidad!', 'Aquí irá tu video y sorpresas ✨');
+        stage = 5;
+        missionText.textContent = '¡Feliz Navidad! Ya pusiste el CD en la televisión.';
+      }
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const move = new THREE.Vector3();
+
+      // Movimiento por joystick
+      if (Math.hypot(joyX, joyY) > 0.1) {
+        move.addScaledVector(forward, -joyY);
+        move.addScaledVector(right, joyX);
+      }
+
+      // Movimiento por teclado (si se usa en PC)
+      if (keys['KeyW'] || keys['ArrowUp']) move.add(forward);
+      if (keys['KeyS'] || keys['ArrowDown']) move.sub(forward);
+      if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+      if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+
+      if (move.lengthSq() > 0) {
+        move.normalize().multiplyScalar(4.2 * dt);
+        camera.position.x = Math.max(-6.3, Math.min(6.3, camera.position.x + move.x));
+        camera.position.z = Math.max(-6.3, Math.min(6.3, camera.position.z + move.z));
+      }
+
+      if (pickupStar.visible) {
+        pickupStar.rotation.y += 2.2 * dt;
+        pickupStar.position.y = 0.6 + Math.sin(clock.elapsedTime * 3) * 0.08;
+      }
+      if (topStar.visible) {
+        topStar.rotation.y += 1.5 * dt;
+      }
+
+      if (charWalkingToBell) {
+        const target = new THREE.Vector3(2.8, 0, -5.8);
+        const dir = target.clone().sub(characterGroup.position);
+        const dist = dir.length();
+
+        if (dist > 0.12) {
+          dir.normalize();
+          characterGroup.position.addScaledVector(dir, 2.2 * dt);
+          characterGroup.lookAt(target.x, 0, target.z);
+          characterGroup.position.y = Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.06;
+        } else {
+          charWalkingToBell = false;
+          characterGroup.position.y = 0;
+          if (!bellRang) {
+            bellRang = true;
+            playDoorbellSound();
+            stage = 3;
+            missionText.textContent = 'Tocaron el timbre. Acércate al personaje y toca USAR.';
+          }
+        }
+      } else if (stage === 3 || stage === 4) {
+        characterGroup.lookAt(camera.position.x, 0, camera.position.z);
+      }
+
+      const camPos = camera.position;
+      if (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.3) {
+        setPrompt('Toca USAR para recoger la estrella');
+      } else if (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) {
+        setPrompt('Toca USAR para poner la estrella y encender el árbol');
+      } else if (stage === 3 && camPos.distanceTo(characterGroup.position) < 2.7) {
+        setPrompt('Toca USAR para recibir el regalo y el CD');
+      } else if (stage === 4 && camPos.distanceTo(tvGroup.position) < 3.1) {
+        setPrompt('Toca USAR para poner el CD en la televisión');
+      } else {
+        setPrompt('');
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
