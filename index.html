@@ -17,24 +17,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #070910;
+      background: #050814;
       color: #fff;
       touch-action: none;
-    }
-    #hud {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 10;
-      background: rgba(5, 8, 15, 0.78);
-      padding: 10px 14px;
-      border-radius: 12px;
-      max-width: 540px;
-      line-height: 1.35;
-      font-size: 13px;
-      border: 1px solid rgba(255,255,255,0.14);
-      pointer-events: none;
     }
     #crosshair {
       position: fixed;
@@ -44,23 +29,8 @@
       height: 8px;
       margin: -4px 0 0 -4px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.7);
       z-index: 10;
-      pointer-events: none;
-    }
-    #prompt {
-      position: fixed;
-      bottom: 135px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 13px;
-      display: none;
-      z-index: 12;
-      border: 1px solid #ffd166;
-      white-space: nowrap;
       pointer-events: none;
     }
 
@@ -138,7 +108,7 @@
     }
     #startOverlay button {
       margin-top: 18px;
-      padding: 13px 28px;
+      padding: 13px 30px;
       font-size: 16px;
       cursor: pointer;
       border: none;
@@ -151,22 +121,11 @@
 </head>
 <body>
   <div id="startOverlay">
-    <h2>🎄 Sorpresa de Navidad 3D</h2>
-    <p style="margin-top:10px; max-width:440px; color:#ccc; font-size:14px; line-height:1.45;">
-      Usa el <b>joystick izquierdo</b> para caminar, <b>arrastra con un dedo</b> para mirar y toca el botón de la <b>mano</b> cuando esté iluminado.
-    </p>
+    <h2>🎄</h2>
     <button id="playBtn">Entrar</button>
   </div>
 
-  <div id="hud">
-    <div><b>Misión:</b> <span id="missionText">Busca la estrella dorada en la sala oscura.</span></div>
-    <div style="margin-top:4px; font-size:11px; color:#aaa;">
-      Joystick: Caminar · Arrastrar: Mirar · Mano (✋): Interactuar
-    </div>
-  </div>
-
   <div id="crosshair"></div>
-  <div id="prompt"></div>
 
   <div id="joystickZone">
     <div id="joystickKnob"></div>
@@ -184,9 +143,8 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050814);
-    scene.fog = new THREE.FogExp2(0x050814, 0.028);
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 120);
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 160);
     camera.position.set(0, 1.7, 5.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -195,35 +153,60 @@
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // --- Iluminación oscura y acogedora ---
+    // --- Iluminación oscura ---
     const ambientLight = new THREE.AmbientLight(0x28334a, 0.42);
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0x7a99d6, 0.45);
-    moonLight.position.set(-6, 12, -14);
+    const moonLight = new THREE.DirectionalLight(0x9bb7eb, 0.55);
+    moonLight.position.set(8, 16, -24);
     scene.add(moonLight);
 
     const treeLight = new THREE.PointLight(0xffd166, 0, 11);
-    treeLight.position.set(-3.2, 2.3, -3.2);
+    treeLight.position.set(-3.4, 2.3, -3.4);
     scene.add(treeLight);
 
     const tvGlow = new THREE.PointLight(0x4cc9f0, 0, 6);
-    tvGlow.position.set(2.8, 1.5, -5.8);
+    tvGlow.position.set(3.2, 1.5, -5.8);
     scene.add(tvGlow);
 
-    // --- Cielo nocturno con estrellas (visible desde el balcón) ---
+    // --- Domo de estrellas en toda la bóveda (incluyendo hacia arriba) ---
     const starsGeo = new THREE.BufferGeometry();
-    const starCount = 450;
+    const starCount = 1200;
     const starPositions = new Float32Array(starCount * 3);
+
     for (let i = 0; i < starCount; i++) {
-      starPositions[i * 3] = (Math.random() - 0.5) * 90;
-      starPositions[i * 3 + 1] = 6 + Math.random() * 35;
-      starPositions[i * 3 + 2] = -12 - Math.random() * 55;
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * 2.0 * Math.PI;
+      // Cubre desde cerca del horizonte hasta arriba (y >= -2)
+      const phi = Math.acos(1.0 - v * 1.15);
+      const radius = 55 + Math.random() * 25;
+
+      starPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = radius * Math.cos(phi);
+      starPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
     }
     starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.22 });
+    const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.38, transparent: true, opacity: 0.92 });
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
+
+    // --- Luna en el cielo ---
+    const moonGroup = new THREE.Group();
+    moonGroup.position.set(8, 13, -36);
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.3, 28, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfff6d6 })
+    );
+    moonGroup.add(moonMesh);
+
+    const moonHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(3.1, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.16 })
+    );
+    moonGroup.add(moonHalo);
+    scene.add(moonGroup);
 
     // --- Sala oscura ---
     const floor = new THREE.Mesh(
@@ -250,12 +233,12 @@
     frontWall.position.set(0, 2.3, 7);
     scene.add(leftWall, rightWall, frontWall);
 
-    // Pared trasera dividida para dejar paso abierto al balconcito (entre x = -2.2 y x = 0.6)
-    const backWallLeft = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.6, 0.3), wallMat);
-    backWallLeft.position.set(-4.6, 2.3, -7);
-    const backWallRight = new THREE.Mesh(new THREE.BoxGeometry(6.4, 4.6, 0.3), wallMat);
-    backWallRight.position.set(3.8, 2.3, -7);
-    const backWallTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.3, 0.3), wallMat);
+    // Pared trasera con abertura hacia el balconcito (entre x = -2.0 y x = 0.4)
+    const backWallLeft = new THREE.Mesh(new THREE.BoxGeometry(5.0, 4.6, 0.3), wallMat);
+    backWallLeft.position.set(-4.5, 2.3, -7);
+    const backWallRight = new THREE.Mesh(new THREE.BoxGeometry(6.6, 4.6, 0.3), wallMat);
+    backWallRight.position.set(3.7, 2.3, -7);
+    const backWallTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 0.3), wallMat);
     backWallTop.position.set(-0.8, 3.95, -7);
     scene.add(backWallLeft, backWallRight, backWallTop);
 
@@ -276,14 +259,13 @@
     railRight.position.set(2.45, 1.05, -8.8);
     scene.add(railFront, railLeft, railRight);
 
-    // Barrotes verticales del balcón
     for (let x = -3.9; x <= 2.3; x += 0.55) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), railMat);
       post.position.set(x, 0.52, -10.5);
       scene.add(post);
     }
 
-    // Pedestal y botón final en el balcón ("Feliz Navidad, Marela")
+    // Botón final en el balcón ("Feliz Navidad, Marela")
     const pedestal = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.95, 0.45),
       new THREE.MeshStandardMaterial({ color: 0x2e3240 })
@@ -298,7 +280,6 @@
     balconyButton.position.set(-0.8, 0.98, -9.9);
     scene.add(balconyButton);
 
-    // Cartel luminoso en el cielo del balcón (se muestra al presionar el botón del balcón)
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 1024;
     skyCanvas.height = 320;
@@ -320,7 +301,7 @@
 
       skyCtx.fillStyle = '#ffffff';
       skyCtx.font = '32px Arial';
-      skyCtx.fillText('Que esta noche esté llena de magia y alegría 🎄', skyCanvas.width / 2, 225);
+      skyCtx.fillText('🎄', skyCanvas.width / 2, 225);
       skyTex.needsUpdate = true;
     }
     drawSkyMessage();
@@ -379,7 +360,7 @@
     treeGroup.add(topStar);
     scene.add(treeGroup);
 
-    // --- Botón / Interruptor de pared para prender el árbol ---
+    // --- Interruptor en pared para prender el árbol ---
     const switchGroup = new THREE.Group();
     switchGroup.position.set(-6.8, 1.35, -3.4);
 
@@ -397,7 +378,7 @@
     switchGroup.add(treeSwitchBtn);
     scene.add(switchGroup);
 
-    // --- Estrella para buscar ---
+    // --- Estrella para recoger ---
     const pickupStar = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
       new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.75 })
@@ -405,7 +386,7 @@
     pickupStar.position.set(4.8, 0.65, 3.8);
     scene.add(pickupStar);
 
-    // --- Timbre en la pared ---
+    // --- Timbre ---
     const doorbell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
       new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x550000 })
@@ -414,7 +395,7 @@
     doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
-    // --- Personaje mejorado (osito tierno con bufanda rosa a cuadros, sin paraguas) ---
+    // --- Personaje mejorado (osito con bufanda rosa a cuadros, sin paraguas) ---
     const characterGroup = new THREE.Group();
     characterGroup.position.set(5.4, 0, -1.5);
     characterGroup.visible = false;
@@ -423,26 +404,22 @@
     const blushMat = new THREE.MeshStandardMaterial({ color: 0xff8fa3, roughness: 0.5 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.3 });
 
-    // Cuerpo redondito
     const charTorso = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 20), whiteFur);
     charTorso.scale.set(1.05, 1.1, 0.95);
     charTorso.position.y = 0.52;
     characterGroup.add(charTorso);
 
-    // Cabeza
     const charHead = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 22), whiteFur);
     charHead.scale.set(1.12, 0.98, 1.0);
     charHead.position.y = 1.05;
     characterGroup.add(charHead);
 
-    // Orejitas redondas
     const earL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), whiteFur);
     earL.position.set(-0.26, 1.34, 0);
     const earR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), whiteFur);
     earR.position.set(0.26, 1.34, 0);
     characterGroup.add(earL, earR);
 
-    // Ojitos, hocico y cachetitos sonrojados
     const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), darkMat);
     eyeL.position.set(-0.12, 1.08, 0.33);
     const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), darkMat);
@@ -465,7 +442,6 @@
 
     characterGroup.add(eyeL, eyeR, snout, nose, cheekL, cheekR);
 
-    // Bufanda rosa a cuadros (textura canvas)
     const scarfCanvas = document.createElement('canvas');
     scarfCanvas.width = 128;
     scarfCanvas.height = 64;
@@ -492,7 +468,6 @@
     scarfTail.rotation.z = 0.15;
     characterGroup.add(scarfRing, scarfTail);
 
-    // Bracitos y piernitas
     const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.18, 6, 12), whiteFur);
     armL.position.set(-0.4, 0.6, 0.08);
     armL.rotation.z = 0.45;
@@ -508,7 +483,6 @@
     legR.position.set(0.16, 0.16, 0);
     characterGroup.add(armL, armR, legL, legR);
 
-    // Caja de regalo con moño dorado
     const giftBox = new THREE.Group();
     giftBox.position.set(0.34, 0.58, 0.44);
 
@@ -553,16 +527,18 @@
       ctx.strokeRect(12, 12, tvCanvas.width - 24, tvCanvas.height - 24);
 
       ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 44px Arial';
+      ctx.font = 'bold 46px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText(message, tvCanvas.width / 2, 118);
+      ctx.fillText(message, tvCanvas.width / 2, 125);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '22px Arial';
-      ctx.fillText(subtext, tvCanvas.width / 2, 168);
+      if (subtext) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '24px Arial';
+        ctx.fillText(subtext, tvCanvas.width / 2, 175);
+      }
       tvTexture.needsUpdate = true;
     }
-    drawTvScreen('TV APAGADA', 'Pon el CD aquí cuando lo tengas');
+    drawTvScreen('TV', '');
 
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(2.08, 1.14),
@@ -572,7 +548,6 @@
     tvGroup.add(tvScreen);
     scene.add(tvGroup);
 
-    // --- Sonido de timbre ---
     function playDoorbellSound() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const audioCtx = new AudioCtx();
@@ -592,21 +567,10 @@
       });
     }
 
-    // --- Estados del juego ---
-    // 0: buscar estrella
-    // 1: poner estrella en la punta del árbol
-    // 2: presionar el interruptor de pared para prender el árbol
-    // 3: personaje camina al timbre y toca
-    // 4: recibir regalo con CD
-    // 5: poner CD en la televisión
-    // 6: salir al balconcito y presionar el botón del balcón
-    // 7: completado ("Feliz Navidad, Marela")
     let stage = 0;
     let charWalkingToBell = false;
     let bellRang = false;
 
-    const missionText = document.getElementById('missionText');
-    const promptEl = document.getElementById('prompt');
     const startOverlay = document.getElementById('startOverlay');
     const playBtn = document.getElementById('playBtn');
     const handBtn = document.getElementById('handBtn');
@@ -647,7 +611,7 @@
 
           yaw -= dx * 0.0055;
           pitch -= dy * 0.0055;
-          pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+          pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch));
           camera.rotation.y = yaw;
           camera.rotation.x = pitch;
         }
@@ -668,7 +632,7 @@
       if (document.pointerLockElement === renderer.domElement) {
         yaw -= e.movementX * 0.0022;
         pitch -= e.movementY * 0.0022;
-        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+        pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch));
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
       }
@@ -724,7 +688,6 @@
       joyY = dy / maxJoyDist;
     }
 
-    // Teclado PC
     const keys = {};
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
@@ -738,28 +701,15 @@
     }, { passive: false });
     handBtn.addEventListener('click', handleInteract);
 
-    function setPrompt(text) {
-      if (text) {
-        promptEl.textContent = text;
-        promptEl.style.display = 'block';
-        handBtn.classList.add('active');
-      } else {
-        promptEl.style.display = 'none';
-        handBtn.classList.remove('active');
-      }
-    }
-
     function handleInteract() {
       const camPos = camera.position;
 
       if (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.4) {
         pickupStar.visible = false;
         stage = 1;
-        missionText.textContent = 'Pon la estrella en la punta del árbol de Navidad.';
       } else if (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) {
         topStar.visible = true;
         stage = 2;
-        missionText.textContent = 'Ahora presiona el botón de la pared izquierda para prender el árbol.';
       } else if (stage === 2 && camPos.distanceTo(switchGroup.position) < 2.6) {
         treeSwitchBtn.material.color.setHex(0x06d6a0);
         treeSwitchBtn.material.emissive.setHex(0x06d6a0);
@@ -772,36 +722,29 @@
         stage = 3;
         characterGroup.visible = true;
         charWalkingToBell = true;
-        missionText.textContent = '¡El árbol se iluminó! Alguien viene hacia el timbre...';
       } else if (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.7) {
         giftBox.visible = false;
         stage = 5;
-        missionText.textContent = 'Recibiste un CD del regalo. Ponlo en la televisión.';
       } else if (stage === 5 && camPos.distanceTo(tvGroup.position) < 3.1) {
-        drawTvScreen('¡Feliz Navidad!', 'Aquí irá tu video ✨ (Ahora sal al balcón)');
+        drawTvScreen('¡Feliz Navidad!', '✨');
         tvGlow.intensity = 1.8;
         stage = 6;
-        missionText.textContent = 'Sal por la abertura trasera al balconcito y presiona el botón.';
       } else if (stage === 6 && camPos.distanceTo(balconyButton.position) < 2.6) {
         balconyButton.position.y = 0.94;
         balconyButton.material.color.setHex(0xffd166);
         balconyButton.material.emissive.setHex(0xffb703);
         skyBanner.visible = true;
         stage = 7;
-        missionText.textContent = '¡Feliz Navidad, Marela! Mira el cielo desde el balcón.';
       }
     }
 
-    // Colisiones simples para permitir salir al balcón entre x = -2.0 y x = 0.4
     function movePlayer(dx, dz) {
       let nextX = camera.position.x + dx;
       let nextZ = camera.position.z + dz;
 
-      // Límites exteriores generales
       nextX = Math.max(-6.3, Math.min(6.3, nextX));
       nextZ = Math.max(-10.0, Math.min(6.3, nextZ));
 
-      // Si intenta cruzar la pared trasera (z < -6.6)
       if (nextZ < -6.6) {
         const inDoorway = nextX > -2.0 && nextX < 0.4;
         const alreadyOnBalcony = camera.position.z < -6.8;
@@ -809,7 +752,6 @@
         if (!inDoorway && !alreadyOnBalcony) {
           nextZ = -6.6;
         } else if (alreadyOnBalcony) {
-          // Límites laterales del balconcito
           nextX = Math.max(-3.6, Math.min(2.0, nextX));
           if (nextZ > -7.2 && !inDoorway) {
             nextZ = -7.2;
@@ -854,12 +796,10 @@
         topStar.rotation.y += 1.5 * dt;
       }
 
-      // Animación del cartel del cielo
       if (skyBanner.visible) {
         skyBanner.position.y = 3.1 + Math.sin(clock.elapsedTime * 2) * 0.12;
       }
 
-      // Personaje caminando hacia el timbre con pasitos
       if (charWalkingToBell) {
         const target = new THREE.Vector3(1.5, 0, -5.8);
         const dir = target.clone().sub(characterGroup.position);
@@ -884,30 +824,23 @@
             bellRang = true;
             playDoorbellSound();
             stage = 4;
-            missionText.textContent = 'Tocaron el timbre. Acércate al personaje para recibir el regalo.';
           }
         }
       } else if (stage >= 4) {
         characterGroup.lookAt(camera.position.x, 0, camera.position.z);
       }
 
-      // Mensajes de proximidad e iluminación del botón de mano
+      // Iluminar botón de mano cuando hay algo interactuable cerca
       const camPos = camera.position;
-      if (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.4) {
-        setPrompt('Toca la mano para recoger la estrella');
-      } else if (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) {
-        setPrompt('Toca la mano para poner la estrella en el árbol');
-      } else if (stage === 2 && camPos.distanceTo(switchGroup.position) < 2.6) {
-        setPrompt('Toca la mano para encender el árbol');
-      } else if (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.7) {
-        setPrompt('Toca la mano para recibir el regalo y el CD');
-      } else if (stage === 5 && camPos.distanceTo(tvGroup.position) < 3.1) {
-        setPrompt('Toca la mano para poner el CD en la televisión');
-      } else if (stage === 6 && camPos.distanceTo(balconyButton.position) < 2.6) {
-        setPrompt('Toca la mano para presionar el botón del balcón');
-      } else {
-        setPrompt('');
-      }
+      const canInteract =
+        (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.4) ||
+        (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) ||
+        (stage === 2 && camPos.distanceTo(switchGroup.position) < 2.6) ||
+        (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.7) ||
+        (stage === 5 && camPos.distanceTo(tvGroup.position) < 3.1) ||
+        (stage === 6 && camPos.distanceTo(balconyButton.position) < 2.6);
+
+      handBtn.classList.toggle('active', canInteract);
 
       renderer.render(scene, camera);
     }
