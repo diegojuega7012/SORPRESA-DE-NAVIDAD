@@ -189,7 +189,7 @@
     const ambientLight = new THREE.AmbientLight(0x2c3852, 0.48);
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0xa8c5f0, 0.65);
+    const moonLight = new THREE.DirectionalLight(0xb8d0ff, 0.7);
     moonLight.position.set(8, 16, -24);
     scene.add(moonLight);
 
@@ -207,7 +207,7 @@
 
     // --- Domo de estrellas en toda la bóveda ---
     const starsGeo = new THREE.BufferGeometry();
-    const starCount = 1350;
+    const starCount = 1400;
     const starPositions = new Float32Array(starCount * 3);
 
     for (let i = 0; i < starCount; i++) {
@@ -222,30 +222,28 @@
       starPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
     }
     starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.38, transparent: true, opacity: 0.92 });
+    const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.4, transparent: true, opacity: 0.95 });
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
 
-    // --- Luna llena detallada con textura de mares y cráteres ---
+    // --- Luna llena brillante y definida ---
     const moonCanvas = document.createElement('canvas');
     moonCanvas.width = 512;
     moonCanvas.height = 512;
     const mCtx = moonCanvas.getContext('2d');
 
-    const baseGrad = mCtx.createRadialGradient(220, 210, 40, 256, 256, 256);
-    baseGrad.addColorStop(0, '#fffef7');
-    baseGrad.addColorStop(0.65, '#f4ebd0');
-    baseGrad.addColorStop(1, '#cfc29e');
+    const baseGrad = mCtx.createRadialGradient(210, 200, 30, 256, 256, 256);
+    baseGrad.addColorStop(0, '#ffffff');
+    baseGrad.addColorStop(0.6, '#fff8e2');
+    baseGrad.addColorStop(1, '#e8dcc0');
     mCtx.fillStyle = baseGrad;
     mCtx.fillRect(0, 0, 512, 512);
 
-    // Manchas lunares suaves (mares)
     const mariaSpots = [
-      { x: 185, y: 175, rx: 68, ry: 54, rot: -0.3, a: 0.14 },
-      { x: 315, y: 165, rx: 52, ry: 40, rot: 0.4, a: 0.12 },
-      { x: 270, y: 310, rx: 76, ry: 58, rot: -0.2, a: 0.13 },
-      { x: 165, y: 315, rx: 46, ry: 38, rot: 0.25, a: 0.11 },
-      { x: 345, y: 265, rx: 36, ry: 28, rot: -0.4, a: 0.1 }
+      { x: 180, y: 175, rx: 72, ry: 56, rot: -0.3, a: 0.16 },
+      { x: 315, y: 170, rx: 56, ry: 44, rot: 0.35, a: 0.14 },
+      { x: 265, y: 315, rx: 80, ry: 60, rot: -0.2, a: 0.15 },
+      { x: 165, y: 310, rx: 48, ry: 38, rot: 0.25, a: 0.13 }
     ];
     mariaSpots.forEach((m) => {
       mCtx.save();
@@ -253,8 +251,8 @@
       mCtx.rotate(m.rot);
       mCtx.scale(1, m.ry / m.rx);
       const mg = mCtx.createRadialGradient(0, 0, 4, 0, 0, m.rx);
-      mg.addColorStop(0, `rgba(128, 118, 96, ${m.a})`);
-      mg.addColorStop(1, 'rgba(128, 118, 96, 0)');
+      mg.addColorStop(0, `rgba(140, 130, 110, ${m.a})`);
+      mg.addColorStop(1, 'rgba(140, 130, 110, 0)');
       mCtx.fillStyle = mg;
       mCtx.beginPath();
       mCtx.arc(0, 0, m.rx, 0, Math.PI * 2);
@@ -262,25 +260,22 @@
       mCtx.restore();
     });
 
-    // Cráteres con borde iluminado y sombra interior
     const craters = [
       { x: 150, y: 155, r: 24 },
-      { x: 235, y: 120, r: 16 },
-      { x: 330, y: 145, r: 20 },
+      { x: 240, y: 125, r: 17 },
+      { x: 330, y: 150, r: 21 },
       { x: 295, y: 245, r: 30 },
       { x: 195, y: 255, r: 18 },
-      { x: 135, y: 285, r: 15 },
       { x: 255, y: 365, r: 22 },
-      { x: 355, y: 325, r: 14 },
-      { x: 215, y: 195, r: 11 }
+      { x: 350, y: 320, r: 15 }
     ];
     craters.forEach((c) => {
-      mCtx.fillStyle = 'rgba(110, 100, 82, 0.16)';
+      mCtx.fillStyle = 'rgba(120, 110, 92, 0.18)';
       mCtx.beginPath();
       mCtx.arc(c.x + 2, c.y + 2, c.r, 0, Math.PI * 2);
       mCtx.fill();
 
-      mCtx.strokeStyle = 'rgba(255, 254, 240, 0.35)';
+      mCtx.strokeStyle = 'rgba(255, 255, 250, 0.42)';
       mCtx.lineWidth = 2;
       mCtx.beginPath();
       mCtx.arc(c.x - 1, c.y - 1, c.r * 0.92, Math.PI * 0.85, Math.PI * 1.85);
@@ -289,15 +284,14 @@
 
     const moonTexture = new THREE.CanvasTexture(moonCanvas);
 
-    // Resplandor suave hecho con sprite radial (sin aro duro)
     const glowCanvas = document.createElement('canvas');
     glowCanvas.width = 256;
     glowCanvas.height = 256;
     const gCtx = glowCanvas.getContext('2d');
-    const glowGrad = gCtx.createRadialGradient(128, 128, 28, 128, 128, 128);
-    glowGrad.addColorStop(0, 'rgba(255, 248, 220, 0.42)');
-    glowGrad.addColorStop(0.45, 'rgba(210, 226, 255, 0.14)');
-    glowGrad.addColorStop(1, 'rgba(210, 226, 255, 0)');
+    const glowGrad = gCtx.createRadialGradient(128, 128, 36, 128, 128, 128);
+    glowGrad.addColorStop(0, 'rgba(255, 250, 230, 0.55)');
+    glowGrad.addColorStop(0.5, 'rgba(220, 234, 255, 0.18)');
+    glowGrad.addColorStop(1, 'rgba(220, 234, 255, 0)');
     gCtx.fillStyle = glowGrad;
     gCtx.fillRect(0, 0, 256, 256);
 
@@ -311,11 +305,11 @@
         depthWrite: false
       })
     );
-    moonSpriteGlow.scale.set(11.5, 11.5, 1);
+    moonSpriteGlow.scale.set(12.5, 12.5, 1);
     moonGroup.add(moonSpriteGlow);
 
     const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.35, 40, 40),
+      new THREE.SphereGeometry(2.55, 40, 40),
       new THREE.MeshBasicMaterial({ map: moonTexture })
     );
     moonMesh.rotation.y = -0.45;
@@ -395,48 +389,62 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    // --- Fuegos artificiales seguidos en el cielo ---
+    // --- Fuegos artificiales seguidos con estela y explosiones amplias ---
     const fireworksGroup = new THREE.Group();
     scene.add(fireworksGroup);
 
     const rockets = [];
+    const trails = [];
     const sparks = [];
-    const fireworkColors = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0x4ade80, 0xf472b6, 0xffffff];
+    const fireworkColors = [0xff2a55, 0xffbe0b, 0x00e5ff, 0x38ff7a, 0xff5ef0, 0xff9e00];
 
     function launchRocket() {
-      const startX = -6.5 + Math.random() * 11.5;
-      const startY = 1.5;
-      const startZ = -12.5 - Math.random() * 9;
-      const burstY = 6.2 + Math.random() * 5.8;
+      const startX = -7.5 + Math.random() * 13.5;
+      const startY = 1.6;
+      const startZ = -12 - Math.random() * 10;
+      const burstY = 5.8 + Math.random() * 6.5;
       const colorHex = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
 
       const rocketMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1, 8, 8),
-        new THREE.MeshBasicMaterial({ color: colorHex })
+        new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
       rocketMesh.position.set(startX, startY, startZ);
       fireworksGroup.add(rocketMesh);
 
       rockets.push({
         mesh: rocketMesh,
-        speedY: 8.5 + Math.random() * 2.5,
+        speedY: 10.5 + Math.random() * 3.0,
+        driftX: (Math.random() - 0.5) * 1.4,
         burstY,
-        colorHex
+        colorHex,
+        trailTimer: 0
       });
     }
 
+    function spawnTrail(pos, colorHex) {
+      const tMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065, 6, 6),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 })
+      );
+      tMesh.position.copy(pos);
+      fireworksGroup.add(tMesh);
+      trails.push({ mesh: tMesh, life: 0.35, maxLife: 0.35 });
+    }
+
     function explodeFirework(pos, colorHex) {
-      const count = 42;
+      const count = 56;
       for (let i = 0; i < count; i++) {
+        const sparkColor = i % 5 === 0 ? 0xffffff : colorHex;
         const sparkMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.08, 6, 6),
-          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 })
+          new THREE.SphereGeometry(0.085, 6, 6),
+          new THREE.MeshBasicMaterial({ color: sparkColor, transparent: true, opacity: 1 })
         );
         sparkMesh.position.copy(pos);
 
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI;
-        const speed = 2.4 + Math.random() * 4.2;
+        const speed = 2.8 + Math.random() * 5.2;
 
         const vel = new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
@@ -445,7 +453,7 @@
         );
 
         fireworksGroup.add(sparkMesh);
-        sparks.push({ mesh: sparkMesh, vel, life: 1.25, maxLife: 1.25 });
+        sparks.push({ mesh: sparkMesh, vel, life: 1.35, maxLife: 1.35 });
       }
     }
 
@@ -556,13 +564,13 @@
     pickupStar.position.set(4.8, 0.7, 3.8);
     scene.add(pickupStar);
 
-    // --- Timbre en pared izquierda (lejos del osito y de la tele) ---
+    // --- Timbre en su posición original ---
     const doorbell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
       new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x660000 })
     );
-    doorbell.rotation.z = Math.PI / 2;
-    doorbell.position.set(-6.82, 1.4, 1.5);
+    doorbell.rotation.x = Math.PI / 2;
+    doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
     // --- Personaje mejorado con regalo que se abre y CD adentro ---
@@ -996,7 +1004,7 @@
 
         showActive = true;
         showElapsed = 0;
-        nextRocketTimer = 0.02;
+        nextRocketTimer = 0.01;
         messageActive = false;
         messageElapsed = 0;
         skyMessagePlane.visible = false;
@@ -1089,10 +1097,10 @@
       if (showActive) {
         showElapsed += dt;
         nextRocketTimer -= dt;
-        if (nextRocketTimer <= 0 && showElapsed < 9.4) {
+        if (nextRocketTimer <= 0 && showElapsed < 9.5) {
           launchRocket();
-          if (Math.random() < 0.45) launchRocket();
-          nextRocketTimer = 0.24 + Math.random() * 0.18;
+          if (Math.random() < 0.6) launchRocket();
+          nextRocketTimer = 0.18 + Math.random() * 0.14;
         }
         if (showElapsed >= 10.0) {
           showActive = false;
@@ -1106,6 +1114,12 @@
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.mesh.position.y += r.speedY * dt;
+        r.mesh.position.x += r.driftX * dt;
+        r.trailTimer -= dt;
+        if (r.trailTimer <= 0) {
+          spawnTrail(r.mesh.position, r.colorHex);
+          r.trailTimer = 0.025;
+        }
         if (r.mesh.position.y >= r.burstY) {
           explodeFirework(r.mesh.position, r.colorHex);
           fireworksGroup.remove(r.mesh);
@@ -1113,10 +1127,20 @@
         }
       }
 
+      for (let i = trails.length - 1; i >= 0; i--) {
+        const t = trails[i];
+        t.life -= dt;
+        t.mesh.material.opacity = Math.max(0, t.life / t.maxLife);
+        if (t.life <= 0) {
+          fireworksGroup.remove(t.mesh);
+          trails.splice(i, 1);
+        }
+      }
+
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life -= dt;
-        s.vel.y -= 2.5 * dt;
+        s.vel.y -= 2.6 * dt;
         s.mesh.position.addScaledVector(s.vel, dt);
         s.mesh.material.opacity = Math.max(0, s.life / s.maxLife);
         if (s.life <= 0) {
@@ -1140,8 +1164,9 @@
         }
       }
 
+      // Osito caminando hacia el timbre original
       if (charWalkingToBell) {
-        const target = new THREE.Vector3(-5.8, 0, 1.5);
+        const target = new THREE.Vector3(1.5, 0, -5.8);
         const dir = target.clone().sub(characterGroup.position);
         const dist = dir.length();
 
