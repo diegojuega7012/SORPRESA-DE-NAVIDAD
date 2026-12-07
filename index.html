@@ -153,7 +153,6 @@
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // Helper para crear estrella de 5 puntas en 3D como las de árbol navideño
     function createTreeStarMesh(outerRadius = 0.34, innerRadius = 0.15, depth = 0.09) {
       const shape = new THREE.Shape();
       const spikes = 5;
@@ -227,49 +226,101 @@
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
 
-    // --- Luna llena con cráteres y resplandor ---
+    // --- Luna llena detallada con textura de mares y cráteres ---
     const moonCanvas = document.createElement('canvas');
-    moonCanvas.width = 256;
-    moonCanvas.height = 256;
+    moonCanvas.width = 512;
+    moonCanvas.height = 512;
     const mCtx = moonCanvas.getContext('2d');
-    const moonGrad = mCtx.createRadialGradient(115, 110, 20, 128, 128, 128);
-    moonGrad.addColorStop(0, '#fffdf5');
-    moonGrad.addColorStop(0.75, '#f6ecc8');
-    moonGrad.addColorStop(1, '#dfd0a5');
-    mCtx.fillStyle = moonGrad;
-    mCtx.fillRect(0, 0, 256, 256);
 
+    const baseGrad = mCtx.createRadialGradient(220, 210, 40, 256, 256, 256);
+    baseGrad.addColorStop(0, '#fffef7');
+    baseGrad.addColorStop(0.65, '#f4ebd0');
+    baseGrad.addColorStop(1, '#cfc29e');
+    mCtx.fillStyle = baseGrad;
+    mCtx.fillRect(0, 0, 512, 512);
+
+    // Manchas lunares suaves (mares)
+    const mariaSpots = [
+      { x: 185, y: 175, rx: 68, ry: 54, rot: -0.3, a: 0.14 },
+      { x: 315, y: 165, rx: 52, ry: 40, rot: 0.4, a: 0.12 },
+      { x: 270, y: 310, rx: 76, ry: 58, rot: -0.2, a: 0.13 },
+      { x: 165, y: 315, rx: 46, ry: 38, rot: 0.25, a: 0.11 },
+      { x: 345, y: 265, rx: 36, ry: 28, rot: -0.4, a: 0.1 }
+    ];
+    mariaSpots.forEach((m) => {
+      mCtx.save();
+      mCtx.translate(m.x, m.y);
+      mCtx.rotate(m.rot);
+      mCtx.scale(1, m.ry / m.rx);
+      const mg = mCtx.createRadialGradient(0, 0, 4, 0, 0, m.rx);
+      mg.addColorStop(0, `rgba(128, 118, 96, ${m.a})`);
+      mg.addColorStop(1, 'rgba(128, 118, 96, 0)');
+      mCtx.fillStyle = mg;
+      mCtx.beginPath();
+      mCtx.arc(0, 0, m.rx, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.restore();
+    });
+
+    // Cráteres con borde iluminado y sombra interior
     const craters = [
-      { x: 78, y: 84, r: 20, a: 0.14 },
-      { x: 158, y: 72, r: 14, a: 0.12 },
-      { x: 142, y: 156, r: 26, a: 0.13 },
-      { x: 86, y: 165, r: 12, a: 0.11 },
-      { x: 185, y: 122, r: 10, a: 0.1 },
-      { x: 112, y: 120, r: 8, a: 0.09 }
+      { x: 150, y: 155, r: 24 },
+      { x: 235, y: 120, r: 16 },
+      { x: 330, y: 145, r: 20 },
+      { x: 295, y: 245, r: 30 },
+      { x: 195, y: 255, r: 18 },
+      { x: 135, y: 285, r: 15 },
+      { x: 255, y: 365, r: 22 },
+      { x: 355, y: 325, r: 14 },
+      { x: 215, y: 195, r: 11 }
     ];
     craters.forEach((c) => {
-      mCtx.fillStyle = `rgba(155, 142, 112, ${c.a})`;
+      mCtx.fillStyle = 'rgba(110, 100, 82, 0.16)';
       mCtx.beginPath();
-      mCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      mCtx.arc(c.x + 2, c.y + 2, c.r, 0, Math.PI * 2);
       mCtx.fill();
+
+      mCtx.strokeStyle = 'rgba(255, 254, 240, 0.35)';
+      mCtx.lineWidth = 2;
+      mCtx.beginPath();
+      mCtx.arc(c.x - 1, c.y - 1, c.r * 0.92, Math.PI * 0.85, Math.PI * 1.85);
+      mCtx.stroke();
     });
+
     const moonTexture = new THREE.CanvasTexture(moonCanvas);
+
+    // Resplandor suave hecho con sprite radial (sin aro duro)
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = 256;
+    glowCanvas.height = 256;
+    const gCtx = glowCanvas.getContext('2d');
+    const glowGrad = gCtx.createRadialGradient(128, 128, 28, 128, 128, 128);
+    glowGrad.addColorStop(0, 'rgba(255, 248, 220, 0.42)');
+    glowGrad.addColorStop(0.45, 'rgba(210, 226, 255, 0.14)');
+    glowGrad.addColorStop(1, 'rgba(210, 226, 255, 0)');
+    gCtx.fillStyle = glowGrad;
+    gCtx.fillRect(0, 0, 256, 256);
 
     const moonGroup = new THREE.Group();
     moonGroup.position.set(8.5, 13.5, -36);
 
+    const moonSpriteGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(glowCanvas),
+        transparent: true,
+        depthWrite: false
+      })
+    );
+    moonSpriteGlow.scale.set(11.5, 11.5, 1);
+    moonGroup.add(moonSpriteGlow);
+
     const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.5, 36, 36),
+      new THREE.SphereGeometry(2.35, 40, 40),
       new THREE.MeshBasicMaterial({ map: moonTexture })
     );
-    moonMesh.rotation.y = -0.5;
+    moonMesh.rotation.y = -0.45;
     moonGroup.add(moonMesh);
 
-    const moonHalo = new THREE.Mesh(
-      new THREE.SphereGeometry(3.45, 28, 28),
-      new THREE.MeshBasicMaterial({ color: 0xe2ecff, transparent: true, opacity: 0.16 })
-    );
-    moonGroup.add(moonHalo);
     scene.add(moonGroup);
 
     // --- Sala oscura ---
@@ -344,7 +395,7 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    // --- Fuegos artificiales en el cielo ---
+    // --- Fuegos artificiales seguidos en el cielo ---
     const fireworksGroup = new THREE.Group();
     scene.add(fireworksGroup);
 
@@ -353,14 +404,14 @@
     const fireworkColors = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0x4ade80, 0xf472b6, 0xffffff];
 
     function launchRocket() {
-      const startX = -5.5 + Math.random() * 9.5;
+      const startX = -6.5 + Math.random() * 11.5;
       const startY = 1.5;
-      const startZ = -13 - Math.random() * 8;
-      const burstY = 6.5 + Math.random() * 5.5;
+      const startZ = -12.5 - Math.random() * 9;
+      const burstY = 6.2 + Math.random() * 5.8;
       const colorHex = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
 
       const rocketMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 8, 8),
+        new THREE.SphereGeometry(0.1, 8, 8),
         new THREE.MeshBasicMaterial({ color: colorHex })
       );
       rocketMesh.position.set(startX, startY, startZ);
@@ -368,24 +419,24 @@
 
       rockets.push({
         mesh: rocketMesh,
-        speedY: 7.5 + Math.random() * 2.5,
+        speedY: 8.5 + Math.random() * 2.5,
         burstY,
         colorHex
       });
     }
 
     function explodeFirework(pos, colorHex) {
-      const count = 34;
+      const count = 42;
       for (let i = 0; i < count; i++) {
         const sparkMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.075, 6, 6),
+          new THREE.SphereGeometry(0.08, 6, 6),
           new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 })
         );
         sparkMesh.position.copy(pos);
 
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI;
-        const speed = 2.2 + Math.random() * 3.8;
+        const speed = 2.4 + Math.random() * 4.2;
 
         const vel = new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
@@ -394,55 +445,32 @@
         );
 
         fireworksGroup.add(sparkMesh);
-        sparks.push({ mesh: sparkMesh, vel, life: 1.35, maxLife: 1.35 });
+        sparks.push({ mesh: sparkMesh, vel, life: 1.25, maxLife: 1.25 });
       }
     }
 
-    // --- Mensaje hecho con chispas / luces de fuegos artificiales en el cielo ---
+    // --- Mensaje en el cielo de un solo color ---
     const skyMsgCanvas = document.createElement('canvas');
     skyMsgCanvas.width = 1400;
     skyMsgCanvas.height = 300;
     const smCtx = skyMsgCanvas.getContext('2d');
     const skyMsgTex = new THREE.CanvasTexture(skyMsgCanvas);
 
-    function drawSparkMessage() {
+    function drawSingleColorMessage() {
       smCtx.clearRect(0, 0, skyMsgCanvas.width, skyMsgCanvas.height);
 
-      const offCanvas = document.createElement('canvas');
-      offCanvas.width = skyMsgCanvas.width;
-      offCanvas.height = skyMsgCanvas.height;
-      const oCtx = offCanvas.getContext('2d');
-      oCtx.fillStyle = '#ffffff';
-      oCtx.font = 'bold 92px Arial';
-      oCtx.textAlign = 'center';
-      oCtx.textBaseline = 'middle';
-      oCtx.fillText('FELIZ NAVIDAD MARELA', offCanvas.width / 2, offCanvas.height / 2);
-
-      const imgData = oCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
-      const step = 7;
-      const palette = ['#ffd166', '#ff4d6d', '#38bdf8', '#4ade80', '#ffffff', '#f472b6'];
-
-      for (let y = 0; y < offCanvas.height; y += step) {
-        for (let x = 0; x < offCanvas.width; x += step) {
-          const alpha = imgData[(y * offCanvas.width + x) * 4 + 3];
-          if (alpha > 120) {
-            const jx = x + (Math.random() - 0.5) * 5;
-            const jy = y + (Math.random() - 0.5) * 5;
-            const col = palette[(x + y) % palette.length];
-
-            smCtx.fillStyle = col;
-            smCtx.shadowColor = col;
-            smCtx.shadowBlur = 12;
-            smCtx.beginPath();
-            smCtx.arc(jx, jy, 2.8 + Math.random() * 2.2, 0, Math.PI * 2);
-            smCtx.fill();
-          }
-        }
-      }
+      const singleColor = '#ffd166';
+      smCtx.fillStyle = singleColor;
+      smCtx.shadowColor = singleColor;
+      smCtx.shadowBlur = 18;
+      smCtx.font = 'bold 92px Arial';
+      smCtx.textAlign = 'center';
+      smCtx.textBaseline = 'middle';
+      smCtx.fillText('FELIZ NAVIDAD MARELA', skyMsgCanvas.width / 2, skyMsgCanvas.height / 2);
       smCtx.shadowBlur = 0;
       skyMsgTex.needsUpdate = true;
     }
-    drawSparkMessage();
+    drawSingleColorMessage();
 
     const skyMessageMat = new THREE.MeshBasicMaterial({
       map: skyMsgTex,
@@ -528,13 +556,13 @@
     pickupStar.position.set(4.8, 0.7, 3.8);
     scene.add(pickupStar);
 
-    // --- Timbre ---
+    // --- Timbre en pared izquierda (lejos del osito y de la tele) ---
     const doorbell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
       new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x660000 })
     );
-    doorbell.rotation.x = Math.PI / 2;
-    doorbell.position.set(1.5, 1.4, -6.82);
+    doorbell.rotation.z = Math.PI / 2;
+    doorbell.position.set(-6.82, 1.4, 1.5);
     scene.add(doorbell);
 
     // --- Personaje mejorado con regalo que se abre y CD adentro ---
@@ -968,7 +996,7 @@
 
         showActive = true;
         showElapsed = 0;
-        nextRocketTimer = 0.05;
+        nextRocketTimer = 0.02;
         messageActive = false;
         messageElapsed = 0;
         skyMessagePlane.visible = false;
@@ -1057,12 +1085,14 @@
         cdMesh.position.y = 0.16 + Math.sin(elapsed * 4) * 0.025;
       }
 
+      // Fuegos artificiales seguidos durante 10 segundos
       if (showActive) {
         showElapsed += dt;
         nextRocketTimer -= dt;
-        if (nextRocketTimer <= 0 && showElapsed < 9.2) {
+        if (nextRocketTimer <= 0 && showElapsed < 9.4) {
           launchRocket();
-          nextRocketTimer = 0.65 + Math.random() * 0.55;
+          if (Math.random() < 0.45) launchRocket();
+          nextRocketTimer = 0.24 + Math.random() * 0.18;
         }
         if (showElapsed >= 10.0) {
           showActive = false;
@@ -1086,7 +1116,7 @@
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life -= dt;
-        s.vel.y -= 2.4 * dt;
+        s.vel.y -= 2.5 * dt;
         s.mesh.position.addScaledVector(s.vel, dt);
         s.mesh.material.opacity = Math.max(0, s.life / s.maxLife);
         if (s.life <= 0) {
@@ -1111,7 +1141,7 @@
       }
 
       if (charWalkingToBell) {
-        const target = new THREE.Vector3(1.5, 0, -5.8);
+        const target = new THREE.Vector3(-5.8, 0, 1.5);
         const dir = target.clone().sub(characterGroup.position);
         const dist = dir.length();
 
