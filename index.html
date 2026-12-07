@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sala Navideña 3D - Para Marela</title>
+  <title>FELIZ NAVIDAD</title>
   <style>
     * {
       box-sizing: border-box;
@@ -144,7 +144,7 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050814);
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 180);
     camera.position.set(0, 1.7, 5.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -153,11 +153,44 @@
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
+    // Helper para crear estrella de 5 puntas en 3D como las de árbol navideño
+    function createTreeStarMesh(outerRadius = 0.34, innerRadius = 0.15, depth = 0.09) {
+      const shape = new THREE.Shape();
+      const spikes = 5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerRadius : innerRadius;
+        const angle = (i * Math.PI) / spikes - Math.PI / 2;
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.02,
+        bevelSegments: 3
+      });
+      geom.center();
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffd166,
+        emissive: 0xffb703,
+        emissiveIntensity: 0.85,
+        metalness: 0.35,
+        roughness: 0.25
+      });
+      return new THREE.Mesh(geom, mat);
+    }
+
     // --- Iluminación ---
     const ambientLight = new THREE.AmbientLight(0x2c3852, 0.48);
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0x9bb7eb, 0.6);
+    const moonLight = new THREE.DirectionalLight(0xa8c5f0, 0.65);
     moonLight.position.set(8, 16, -24);
     scene.add(moonLight);
 
@@ -175,7 +208,7 @@
 
     // --- Domo de estrellas en toda la bóveda ---
     const starsGeo = new THREE.BufferGeometry();
-    const starCount = 1300;
+    const starCount = 1350;
     const starPositions = new Float32Array(starCount * 3);
 
     for (let i = 0; i < starCount; i++) {
@@ -194,19 +227,47 @@
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
 
-    // --- Luna ---
+    // --- Luna llena con cráteres y resplandor ---
+    const moonCanvas = document.createElement('canvas');
+    moonCanvas.width = 256;
+    moonCanvas.height = 256;
+    const mCtx = moonCanvas.getContext('2d');
+    const moonGrad = mCtx.createRadialGradient(115, 110, 20, 128, 128, 128);
+    moonGrad.addColorStop(0, '#fffdf5');
+    moonGrad.addColorStop(0.75, '#f6ecc8');
+    moonGrad.addColorStop(1, '#dfd0a5');
+    mCtx.fillStyle = moonGrad;
+    mCtx.fillRect(0, 0, 256, 256);
+
+    const craters = [
+      { x: 78, y: 84, r: 20, a: 0.14 },
+      { x: 158, y: 72, r: 14, a: 0.12 },
+      { x: 142, y: 156, r: 26, a: 0.13 },
+      { x: 86, y: 165, r: 12, a: 0.11 },
+      { x: 185, y: 122, r: 10, a: 0.1 },
+      { x: 112, y: 120, r: 8, a: 0.09 }
+    ];
+    craters.forEach((c) => {
+      mCtx.fillStyle = `rgba(155, 142, 112, ${c.a})`;
+      mCtx.beginPath();
+      mCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      mCtx.fill();
+    });
+    const moonTexture = new THREE.CanvasTexture(moonCanvas);
+
     const moonGroup = new THREE.Group();
-    moonGroup.position.set(8, 13, -36);
+    moonGroup.position.set(8.5, 13.5, -36);
 
     const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.3, 28, 28),
-      new THREE.MeshBasicMaterial({ color: 0xfff6d6 })
+      new THREE.SphereGeometry(2.5, 36, 36),
+      new THREE.MeshBasicMaterial({ map: moonTexture })
     );
+    moonMesh.rotation.y = -0.5;
     moonGroup.add(moonMesh);
 
     const moonHalo = new THREE.Mesh(
-      new THREE.SphereGeometry(3.1, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.16 })
+      new THREE.SphereGeometry(3.45, 28, 28),
+      new THREE.MeshBasicMaterial({ color: 0xe2ecff, transparent: true, opacity: 0.16 })
     );
     moonGroup.add(moonHalo);
     scene.add(moonGroup);
@@ -268,7 +329,7 @@
       scene.add(post);
     }
 
-    // Botón del balcón reubicado a la izquierda (lejos del camino del oso y la tele)
+    // Botón del balcón
     const pedestal = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.95, 0.45),
       new THREE.MeshStandardMaterial({ color: 0x2e3240 })
@@ -283,41 +344,121 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    const skyCanvas = document.createElement('canvas');
-    skyCanvas.width = 1024;
-    skyCanvas.height = 320;
-    const skyCtx = skyCanvas.getContext('2d');
-    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    // --- Fuegos artificiales en el cielo ---
+    const fireworksGroup = new THREE.Group();
+    scene.add(fireworksGroup);
 
-    function drawSkyMessage() {
-      skyCtx.clearRect(0, 0, skyCanvas.width, skyCanvas.height);
-      skyCtx.fillStyle = 'rgba(10, 16, 34, 0.72)';
-      skyCtx.fillRect(20, 20, skyCanvas.width - 40, skyCanvas.height - 40);
-      skyCtx.strokeStyle = '#ffd166';
-      skyCtx.lineWidth = 6;
-      skyCtx.strokeRect(20, 20, skyCanvas.width - 40, skyCanvas.height - 40);
+    const rockets = [];
+    const sparks = [];
+    const fireworkColors = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0x4ade80, 0xf472b6, 0xffffff];
 
-      skyCtx.fillStyle = '#ffd166';
-      skyCtx.font = 'bold 64px Arial';
-      skyCtx.textAlign = 'center';
-      skyCtx.fillText('✨ ¡Feliz Navidad, Marela! ✨', skyCanvas.width / 2, 155);
+    function launchRocket() {
+      const startX = -5.5 + Math.random() * 9.5;
+      const startY = 1.5;
+      const startZ = -13 - Math.random() * 8;
+      const burstY = 6.5 + Math.random() * 5.5;
+      const colorHex = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
 
-      skyCtx.fillStyle = '#ffffff';
-      skyCtx.font = '32px Arial';
-      skyCtx.fillText('🎄', skyCanvas.width / 2, 225);
-      skyTex.needsUpdate = true;
+      const rocketMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 8, 8),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      rocketMesh.position.set(startX, startY, startZ);
+      fireworksGroup.add(rocketMesh);
+
+      rockets.push({
+        mesh: rocketMesh,
+        speedY: 7.5 + Math.random() * 2.5,
+        burstY,
+        colorHex
+      });
     }
-    drawSkyMessage();
 
-    const skyBanner = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.2, 2.2),
-      new THREE.MeshBasicMaterial({ map: skyTex, transparent: true })
+    function explodeFirework(pos, colorHex) {
+      const count = 34;
+      for (let i = 0; i < count; i++) {
+        const sparkMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 6, 6),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 })
+        );
+        sparkMesh.position.copy(pos);
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI;
+        const speed = 2.2 + Math.random() * 3.8;
+
+        const vel = new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta) * speed,
+          Math.cos(phi) * speed,
+          Math.sin(phi) * Math.sin(theta) * speed
+        );
+
+        fireworksGroup.add(sparkMesh);
+        sparks.push({ mesh: sparkMesh, vel, life: 1.35, maxLife: 1.35 });
+      }
+    }
+
+    // --- Mensaje hecho con chispas / luces de fuegos artificiales en el cielo ---
+    const skyMsgCanvas = document.createElement('canvas');
+    skyMsgCanvas.width = 1400;
+    skyMsgCanvas.height = 300;
+    const smCtx = skyMsgCanvas.getContext('2d');
+    const skyMsgTex = new THREE.CanvasTexture(skyMsgCanvas);
+
+    function drawSparkMessage() {
+      smCtx.clearRect(0, 0, skyMsgCanvas.width, skyMsgCanvas.height);
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = skyMsgCanvas.width;
+      offCanvas.height = skyMsgCanvas.height;
+      const oCtx = offCanvas.getContext('2d');
+      oCtx.fillStyle = '#ffffff';
+      oCtx.font = 'bold 92px Arial';
+      oCtx.textAlign = 'center';
+      oCtx.textBaseline = 'middle';
+      oCtx.fillText('FELIZ NAVIDAD MARELA', offCanvas.width / 2, offCanvas.height / 2);
+
+      const imgData = oCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+      const step = 7;
+      const palette = ['#ffd166', '#ff4d6d', '#38bdf8', '#4ade80', '#ffffff', '#f472b6'];
+
+      for (let y = 0; y < offCanvas.height; y += step) {
+        for (let x = 0; x < offCanvas.width; x += step) {
+          const alpha = imgData[(y * offCanvas.width + x) * 4 + 3];
+          if (alpha > 120) {
+            const jx = x + (Math.random() - 0.5) * 5;
+            const jy = y + (Math.random() - 0.5) * 5;
+            const col = palette[(x + y) % palette.length];
+
+            smCtx.fillStyle = col;
+            smCtx.shadowColor = col;
+            smCtx.shadowBlur = 12;
+            smCtx.beginPath();
+            smCtx.arc(jx, jy, 2.8 + Math.random() * 2.2, 0, Math.PI * 2);
+            smCtx.fill();
+          }
+        }
+      }
+      smCtx.shadowBlur = 0;
+      skyMsgTex.needsUpdate = true;
+    }
+    drawSparkMessage();
+
+    const skyMessageMat = new THREE.MeshBasicMaterial({
+      map: skyMsgTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const skyMessagePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.5, 2.25),
+      skyMessageMat
     );
-    skyBanner.position.set(-0.8, 3.1, -15.5);
-    skyBanner.visible = false;
-    scene.add(skyBanner);
+    skyMessagePlane.position.set(-0.8, 5.2, -16.5);
+    skyMessagePlane.visible = false;
+    scene.add(skyMessagePlane);
 
-    // --- Árbol de Navidad con muchas más luces y más brillo ---
+    // --- Árbol de Navidad ---
     const treeGroup = new THREE.Group();
     treeGroup.position.set(-3.4, 0, -3.4);
 
@@ -358,11 +499,8 @@
       treeLights.push({ mesh: bulb, colorHex, phase: i * 0.6 });
     }
 
-    const topStar = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.3, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.15 })
-    );
-    topStar.position.set(0, 3.78, 0);
+    const topStar = createTreeStarMesh(0.36, 0.16, 0.09);
+    topStar.position.set(0, 3.82, 0);
     topStar.visible = false;
     treeGroup.add(topStar);
     scene.add(treeGroup);
@@ -385,12 +523,9 @@
     switchGroup.add(treeSwitchBtn);
     scene.add(switchGroup);
 
-    // --- Estrella para recoger ---
-    const pickupStar = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.22, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.85 })
-    );
-    pickupStar.position.set(4.8, 0.65, 3.8);
+    // --- Estrella de árbol para recoger ---
+    const pickupStar = createTreeStarMesh(0.28, 0.12, 0.07);
+    pickupStar.position.set(4.8, 0.7, 3.8);
     scene.add(pickupStar);
 
     // --- Timbre ---
@@ -490,7 +625,6 @@
     legR.position.set(0.16, 0.16, 0);
     characterGroup.add(armL, armR, legL, legR);
 
-    // Caja de regalo con tapa que se abre y CD adentro
     const giftGroup = new THREE.Group();
     giftGroup.position.set(0.34, 0.56, 0.44);
 
@@ -519,7 +653,6 @@
     giftLid.add(lidMesh, lidRibbon);
     giftGroup.add(giftLid);
 
-    // Disco CD brillante adentro de la caja
     const cdCanvas = document.createElement('canvas');
     cdCanvas.width = 128;
     cdCanvas.height = 128;
@@ -598,7 +731,6 @@
     tvScreen.position.z = 0.1;
     tvGroup.add(tvScreen);
 
-    // Reproductor / ranura de CD debajo de la tele
     const cdDrive = new THREE.Mesh(
       new THREE.BoxGeometry(0.95, 0.16, 0.24),
       new THREE.MeshStandardMaterial({ color: 0x222632, metalness: 0.3, roughness: 0.5 })
@@ -620,7 +752,6 @@
     cdLed.position.set(0.32, -0.78, 0.16);
     tvGroup.add(cdLed);
 
-    // CD insertado en la ranura cuando se pone
     const insertedCd = new THREE.Mesh(
       new THREE.CylinderGeometry(0.09, 0.09, 0.015, 20),
       new THREE.MeshStandardMaterial({
@@ -655,21 +786,17 @@
       });
     }
 
-    // --- Estados ---
-    // 0: recoger estrella
-    // 1: poner estrella en la punta del árbol
-    // 2: presionar interruptor de pared para prender el árbol
-    // 3: personaje camina al timbre
-    // 4: abrir regalo y ver el CD adentro
-    // 5: tomar el CD del regalo
-    // 6: meter el CD en la ranura de la tele
-    // 7: ir al balcón y presionar el botón
-    // 8: listo
     let stage = 0;
     let treeLit = false;
     let charWalkingToBell = false;
     let bellRang = false;
     let giftOpening = false;
+
+    let showActive = false;
+    let showElapsed = 0;
+    let nextRocketTimer = 0;
+    let messageActive = false;
+    let messageElapsed = 0;
 
     const startOverlay = document.getElementById('startOverlay');
     const playBtn = document.getElementById('playBtn');
@@ -831,14 +958,21 @@
         insertedCd.visible = true;
         cdLed.material.color.setHex(0x06d6a0);
         cdLed.material.emissive.setHex(0x06d6a0);
-        drawTvScreen('¡Feliz Navidad!', '✨');
+        drawTvScreen('FELIZ NAVIDAD MARELA', '✨');
         tvGlow.intensity = 2.6;
         stage = 7;
       } else if (stage === 7 && camPos.distanceTo(balconyButton.position) < 2.6) {
         balconyButton.position.y = 0.95;
         balconyButton.material.color.setHex(0xffd166);
         balconyButton.material.emissive.setHex(0xffb703);
-        skyBanner.visible = true;
+
+        showActive = true;
+        showElapsed = 0;
+        nextRocketTimer = 0.05;
+        messageActive = false;
+        messageElapsed = 0;
+        skyMessagePlane.visible = false;
+        skyMessageMat.opacity = 0;
         stage = 8;
       }
     }
@@ -896,13 +1030,12 @@
 
       if (pickupStar.visible) {
         pickupStar.rotation.y += 2.2 * dt;
-        pickupStar.position.y = 0.65 + Math.sin(elapsed * 3) * 0.08;
+        pickupStar.position.y = 0.7 + Math.sin(elapsed * 3) * 0.08;
       }
       if (topStar.visible) {
         topStar.rotation.y += 1.5 * dt;
       }
 
-      // Brillo y parpadeo de las luces del árbol
       if (treeLit) {
         treeLight.intensity = 6.8 + Math.sin(elapsed * 4) * 1.2;
         const paletteCycle = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0x4ade80];
@@ -916,7 +1049,6 @@
         });
       }
 
-      // Abrir tapa del regalo y girar el CD adentro
       if (giftOpening && giftLid.rotation.x > -1.35) {
         giftLid.rotation.x = Math.max(-1.35, giftLid.rotation.x - 3.2 * dt);
       }
@@ -925,8 +1057,57 @@
         cdMesh.position.y = 0.16 + Math.sin(elapsed * 4) * 0.025;
       }
 
-      if (skyBanner.visible) {
-        skyBanner.position.y = 3.1 + Math.sin(elapsed * 2) * 0.12;
+      if (showActive) {
+        showElapsed += dt;
+        nextRocketTimer -= dt;
+        if (nextRocketTimer <= 0 && showElapsed < 9.2) {
+          launchRocket();
+          nextRocketTimer = 0.65 + Math.random() * 0.55;
+        }
+        if (showElapsed >= 10.0) {
+          showActive = false;
+          messageActive = true;
+          messageElapsed = 0;
+          skyMessagePlane.visible = true;
+          skyMessageMat.opacity = 1;
+        }
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.mesh.position.y += r.speedY * dt;
+        if (r.mesh.position.y >= r.burstY) {
+          explodeFirework(r.mesh.position, r.colorHex);
+          fireworksGroup.remove(r.mesh);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life -= dt;
+        s.vel.y -= 2.4 * dt;
+        s.mesh.position.addScaledVector(s.vel, dt);
+        s.mesh.material.opacity = Math.max(0, s.life / s.maxLife);
+        if (s.life <= 0) {
+          fireworksGroup.remove(s.mesh);
+          sparks.splice(i, 1);
+        }
+      }
+
+      if (messageActive) {
+        messageElapsed += dt;
+        skyMessagePlane.position.y = 5.2 + Math.sin(elapsed * 1.8) * 0.14;
+
+        if (messageElapsed <= 8.5) {
+          skyMessageMat.opacity = Math.min(1, skyMessageMat.opacity + 2.5 * dt);
+        } else if (messageElapsed <= 10.0) {
+          skyMessageMat.opacity = Math.max(0, 1 - (messageElapsed - 8.5) / 1.5);
+        } else {
+          messageActive = false;
+          skyMessagePlane.visible = false;
+          skyMessageMat.opacity = 0;
+        }
       }
 
       if (charWalkingToBell) {
