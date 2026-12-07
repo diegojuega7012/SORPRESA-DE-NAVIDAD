@@ -29,7 +29,7 @@
       height: 8px;
       margin: -4px 0 0 -4px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.75);
       z-index: 10;
       pointer-events: none;
     }
@@ -83,7 +83,7 @@
       background: rgba(214, 40, 40, 0.92);
       border-color: #ffd166;
       color: #ffffff;
-      box-shadow: 0 0 18px rgba(255, 209, 102, 0.65);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.7);
     }
     #handBtn:active {
       transform: scale(0.92);
@@ -153,32 +153,35 @@
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // --- Iluminación oscura ---
-    const ambientLight = new THREE.AmbientLight(0x28334a, 0.42);
+    // --- Iluminación ---
+    const ambientLight = new THREE.AmbientLight(0x2c3852, 0.48);
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0x9bb7eb, 0.55);
+    const moonLight = new THREE.DirectionalLight(0x9bb7eb, 0.6);
     moonLight.position.set(8, 16, -24);
     scene.add(moonLight);
 
-    const treeLight = new THREE.PointLight(0xffd166, 0, 11);
+    const treeLight = new THREE.PointLight(0xffd166, 0, 16);
     treeLight.position.set(-3.4, 2.3, -3.4);
     scene.add(treeLight);
 
-    const tvGlow = new THREE.PointLight(0x4cc9f0, 0, 6);
+    const treeColorLight = new THREE.PointLight(0xff4d6d, 0, 12);
+    treeColorLight.position.set(-2.6, 1.7, -2.6);
+    scene.add(treeColorLight);
+
+    const tvGlow = new THREE.PointLight(0x4cc9f0, 0, 7);
     tvGlow.position.set(3.2, 1.5, -5.8);
     scene.add(tvGlow);
 
-    // --- Domo de estrellas en toda la bóveda (incluyendo hacia arriba) ---
+    // --- Domo de estrellas en toda la bóveda ---
     const starsGeo = new THREE.BufferGeometry();
-    const starCount = 1200;
+    const starCount = 1300;
     const starPositions = new Float32Array(starCount * 3);
 
     for (let i = 0; i < starCount; i++) {
       const u = Math.random();
       const v = Math.random();
       const theta = u * 2.0 * Math.PI;
-      // Cubre desde cerca del horizonte hasta arriba (y >= -2)
       const phi = Math.acos(1.0 - v * 1.15);
       const radius = 55 + Math.random() * 25;
 
@@ -191,7 +194,7 @@
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
 
-    // --- Luna en el cielo ---
+    // --- Luna ---
     const moonGroup = new THREE.Group();
     moonGroup.position.set(8, 13, -36);
 
@@ -265,19 +268,19 @@
       scene.add(post);
     }
 
-    // Botón final en el balcón ("Feliz Navidad, Marela")
+    // Botón del balcón reubicado a la izquierda (lejos del camino del oso y la tele)
     const pedestal = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.95, 0.45),
       new THREE.MeshStandardMaterial({ color: 0x2e3240 })
     );
-    pedestal.position.set(-0.8, 0.48, -9.9);
+    pedestal.position.set(-2.8, 0.48, -9.5);
     scene.add(pedestal);
 
     const balconyButton = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.14, 0.1, 18),
-      new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x9b111e, emissiveIntensity: 0.7 })
+      new THREE.CylinderGeometry(0.15, 0.15, 0.11, 18),
+      new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0xb51724, emissiveIntensity: 0.85 })
     );
-    balconyButton.position.set(-0.8, 0.98, -9.9);
+    balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
     const skyCanvas = document.createElement('canvas');
@@ -314,7 +317,7 @@
     skyBanner.visible = false;
     scene.add(skyBanner);
 
-    // --- Árbol de Navidad ---
+    // --- Árbol de Navidad con muchas más luces y más brillo ---
     const treeGroup = new THREE.Group();
     treeGroup.position.set(-3.4, 0, -3.4);
 
@@ -325,7 +328,7 @@
     trunk.position.y = 0.32;
     treeGroup.add(trunk);
 
-    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x144519, roughness: 0.75 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x18571f, roughness: 0.65 });
     const cone1 = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.85, 16), foliageMat);
     cone1.position.y = 1.35;
     const cone2 = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.55, 16), foliageMat);
@@ -334,28 +337,32 @@
     cone3.position.y = 3.0;
     treeGroup.add(cone1, cone2, cone3);
 
-    const ornaments = [];
-    const ornamentColors = [0xff4d6d, 0xffbe0b, 0x3a86ff, 0xfb5607, 0x80ed99];
-    for (let i = 0; i < 14; i++) {
-      const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 10, 10),
+    const treeLights = [];
+    const lightPalette = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0xfb5607, 0x4ade80, 0xf472b6, 0xfff3b0];
+    for (let i = 0; i < 36; i++) {
+      const colorHex = lightPalette[i % lightPalette.length];
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 10, 10),
         new THREE.MeshStandardMaterial({
-          color: ornamentColors[i % ornamentColors.length],
-          emissive: 0x000000
+          color: colorHex,
+          emissive: 0x000000,
+          emissiveIntensity: 0
         })
       );
-      const angle = i * 1.15;
-      const radius = 0.72 - (i * 0.032);
-      orb.position.set(Math.cos(angle) * radius, 1.05 + i * 0.14, Math.sin(angle) * radius);
-      treeGroup.add(orb);
-      ornaments.push(orb);
+      const t = i / 35;
+      const y = 0.85 + t * 2.55;
+      const radius = (1.12 - t * 0.78) * 0.92;
+      const angle = i * 0.85;
+      bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      treeGroup.add(bulb);
+      treeLights.push({ mesh: bulb, colorHex, phase: i * 0.6 });
     }
 
     const topStar = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.28, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.1 })
+      new THREE.OctahedronGeometry(0.3, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.15 })
     );
-    topStar.position.set(0, 3.75, 0);
+    topStar.position.set(0, 3.78, 0);
     topStar.visible = false;
     treeGroup.add(topStar);
     scene.add(treeGroup);
@@ -372,7 +379,7 @@
 
     const treeSwitchBtn = new THREE.Mesh(
       new THREE.BoxGeometry(0.11, 0.14, 0.11),
-      new THREE.MeshStandardMaterial({ color: 0xffbe0b, emissive: 0x664400, emissiveIntensity: 0.4 })
+      new THREE.MeshStandardMaterial({ color: 0xffbe0b, emissive: 0x885500, emissiveIntensity: 0.5 })
     );
     treeSwitchBtn.position.x = 0.03;
     switchGroup.add(treeSwitchBtn);
@@ -381,7 +388,7 @@
     // --- Estrella para recoger ---
     const pickupStar = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.75 })
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.85 })
     );
     pickupStar.position.set(4.8, 0.65, 3.8);
     scene.add(pickupStar);
@@ -389,13 +396,13 @@
     // --- Timbre ---
     const doorbell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
-      new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x550000 })
+      new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x660000 })
     );
     doorbell.rotation.x = Math.PI / 2;
     doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
-    // --- Personaje mejorado (osito con bufanda rosa a cuadros, sin paraguas) ---
+    // --- Personaje mejorado con regalo que se abre y CD adentro ---
     const characterGroup = new THREE.Group();
     characterGroup.position.set(5.4, 0, -1.5);
     characterGroup.visible = false;
@@ -483,29 +490,73 @@
     legR.position.set(0.16, 0.16, 0);
     characterGroup.add(armL, armR, legL, legR);
 
-    const giftBox = new THREE.Group();
-    giftBox.position.set(0.34, 0.58, 0.44);
+    // Caja de regalo con tapa que se abre y CD adentro
+    const giftGroup = new THREE.Group();
+    giftGroup.position.set(0.34, 0.56, 0.44);
 
-    const boxMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.28, 0.28),
+    const boxBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.24, 0.3),
       new THREE.MeshStandardMaterial({ color: 0xe63946 })
     );
-    const ribbon1 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.29, 0.29, 0.05),
-      new THREE.MeshStandardMaterial({ color: 0xffd166 })
-    );
-    const ribbon2 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05, 0.29, 0.29),
-      new THREE.MeshStandardMaterial({ color: 0xffd166 })
-    );
-    giftBox.add(boxMesh, ribbon1, ribbon2);
-    characterGroup.add(giftBox);
+    boxBase.position.y = -0.02;
+    giftGroup.add(boxBase);
 
+    const giftLid = new THREE.Group();
+    giftLid.position.set(0, 0.11, -0.14);
+
+    const lidMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.33, 0.07, 0.33),
+      new THREE.MeshStandardMaterial({ color: 0xff4d6d })
+    );
+    lidMesh.position.set(0, 0.02, 0.14);
+
+    const lidRibbon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.08, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0xffd166 })
+    );
+    lidRibbon.position.set(0, 0.02, 0.14);
+
+    giftLid.add(lidMesh, lidRibbon);
+    giftGroup.add(giftLid);
+
+    // Disco CD brillante adentro de la caja
+    const cdCanvas = document.createElement('canvas');
+    cdCanvas.width = 128;
+    cdCanvas.height = 128;
+    const cdCtx = cdCanvas.getContext('2d');
+    const grad = cdCtx.createLinearGradient(0, 0, 128, 128);
+    grad.addColorStop(0, '#72efdd');
+    grad.addColorStop(0.5, '#f7aef8');
+    grad.addColorStop(1, '#ffd166');
+    cdCtx.fillStyle = grad;
+    cdCtx.beginPath();
+    cdCtx.arc(64, 64, 60, 0, Math.PI * 2);
+    cdCtx.fill();
+    cdCtx.fillStyle = '#141824';
+    cdCtx.beginPath();
+    cdCtx.arc(64, 64, 16, 0, Math.PI * 2);
+    cdCtx.fill();
+
+    const cdMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 0.015, 24),
+      new THREE.MeshStandardMaterial({
+        map: new THREE.CanvasTexture(cdCanvas),
+        metalness: 0.7,
+        roughness: 0.2,
+        emissive: 0x334155,
+        emissiveIntensity: 0.35
+      })
+    );
+    cdMesh.position.set(0, 0.14, 0);
+    cdMesh.visible = false;
+    giftGroup.add(cdMesh);
+
+    characterGroup.add(giftGroup);
     scene.add(characterGroup);
 
-    // --- Televisión ---
+    // --- Televisión con ranura / entrada para CD ---
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(3.2, 1.25, -6.62);
+    tvGroup.position.set(3.2, 1.32, -6.62);
 
     const tvFrame = new THREE.Mesh(
       new THREE.BoxGeometry(2.3, 1.35, 0.18),
@@ -546,6 +597,43 @@
     );
     tvScreen.position.z = 0.1;
     tvGroup.add(tvScreen);
+
+    // Reproductor / ranura de CD debajo de la tele
+    const cdDrive = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.16, 0.24),
+      new THREE.MeshStandardMaterial({ color: 0x222632, metalness: 0.3, roughness: 0.5 })
+    );
+    cdDrive.position.set(0, -0.78, 0.04);
+    tvGroup.add(cdDrive);
+
+    const cdSlot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.03, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x050505 })
+    );
+    cdSlot.position.set(-0.08, -0.78, 0.15);
+    tvGroup.add(cdSlot);
+
+    const cdLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffbe0b, emissive: 0xffaa00, emissiveIntensity: 0.7 })
+    );
+    cdLed.position.set(0.32, -0.78, 0.16);
+    tvGroup.add(cdLed);
+
+    // CD insertado en la ranura cuando se pone
+    const insertedCd = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.09, 0.015, 20),
+      new THREE.MeshStandardMaterial({
+        map: new THREE.CanvasTexture(cdCanvas),
+        metalness: 0.7,
+        roughness: 0.2
+      })
+    );
+    insertedCd.rotation.x = Math.PI / 2;
+    insertedCd.position.set(-0.08, -0.78, 0.16);
+    insertedCd.visible = false;
+    tvGroup.add(insertedCd);
+
     scene.add(tvGroup);
 
     function playDoorbellSound() {
@@ -567,9 +655,21 @@
       });
     }
 
+    // --- Estados ---
+    // 0: recoger estrella
+    // 1: poner estrella en la punta del árbol
+    // 2: presionar interruptor de pared para prender el árbol
+    // 3: personaje camina al timbre
+    // 4: abrir regalo y ver el CD adentro
+    // 5: tomar el CD del regalo
+    // 6: meter el CD en la ranura de la tele
+    // 7: ir al balcón y presionar el botón
+    // 8: listo
     let stage = 0;
+    let treeLit = false;
     let charWalkingToBell = false;
     let bellRang = false;
+    let giftOpening = false;
 
     const startOverlay = document.getElementById('startOverlay');
     const playBtn = document.getElementById('playBtn');
@@ -713,28 +813,33 @@
       } else if (stage === 2 && camPos.distanceTo(switchGroup.position) < 2.6) {
         treeSwitchBtn.material.color.setHex(0x06d6a0);
         treeSwitchBtn.material.emissive.setHex(0x06d6a0);
-        topStar.material.emissiveIntensity = 1.0;
-        treeLight.intensity = 4.2;
-        ornaments.forEach((orb) => {
-          orb.material.emissive.setHex(orb.material.color.getHex());
-          orb.material.emissiveIntensity = 0.85;
-        });
+        topStar.material.emissiveIntensity = 1.4;
+        treeLit = true;
+        treeLight.intensity = 7.5;
+        treeColorLight.intensity = 4.5;
         stage = 3;
         characterGroup.visible = true;
         charWalkingToBell = true;
-      } else if (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.7) {
-        giftBox.visible = false;
+      } else if (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.8) {
+        giftOpening = true;
+        cdMesh.visible = true;
         stage = 5;
-      } else if (stage === 5 && camPos.distanceTo(tvGroup.position) < 3.1) {
-        drawTvScreen('¡Feliz Navidad!', '✨');
-        tvGlow.intensity = 1.8;
+      } else if (stage === 5 && camPos.distanceTo(characterGroup.position) < 2.8) {
+        cdMesh.visible = false;
         stage = 6;
-      } else if (stage === 6 && camPos.distanceTo(balconyButton.position) < 2.6) {
-        balconyButton.position.y = 0.94;
+      } else if (stage === 6 && camPos.distanceTo(tvGroup.position) < 3.1) {
+        insertedCd.visible = true;
+        cdLed.material.color.setHex(0x06d6a0);
+        cdLed.material.emissive.setHex(0x06d6a0);
+        drawTvScreen('¡Feliz Navidad!', '✨');
+        tvGlow.intensity = 2.6;
+        stage = 7;
+      } else if (stage === 7 && camPos.distanceTo(balconyButton.position) < 2.6) {
+        balconyButton.position.y = 0.95;
         balconyButton.material.color.setHex(0xffd166);
         balconyButton.material.emissive.setHex(0xffb703);
         skyBanner.visible = true;
-        stage = 7;
+        stage = 8;
       }
     }
 
@@ -768,6 +873,7 @@
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
 
       const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -790,14 +896,37 @@
 
       if (pickupStar.visible) {
         pickupStar.rotation.y += 2.2 * dt;
-        pickupStar.position.y = 0.65 + Math.sin(clock.elapsedTime * 3) * 0.08;
+        pickupStar.position.y = 0.65 + Math.sin(elapsed * 3) * 0.08;
       }
       if (topStar.visible) {
         topStar.rotation.y += 1.5 * dt;
       }
 
+      // Brillo y parpadeo de las luces del árbol
+      if (treeLit) {
+        treeLight.intensity = 6.8 + Math.sin(elapsed * 4) * 1.2;
+        const paletteCycle = [0xff4d6d, 0xffbe0b, 0x38bdf8, 0x4ade80];
+        treeColorLight.color.setHex(paletteCycle[Math.floor(elapsed * 1.5) % paletteCycle.length]);
+        treeColorLight.intensity = 4.2 + Math.cos(elapsed * 3) * 0.9;
+
+        treeLights.forEach((item) => {
+          const pulse = 0.65 + 0.55 * Math.sin(elapsed * 5 + item.phase);
+          item.mesh.material.emissive.setHex(item.colorHex);
+          item.mesh.material.emissiveIntensity = pulse * 1.6;
+        });
+      }
+
+      // Abrir tapa del regalo y girar el CD adentro
+      if (giftOpening && giftLid.rotation.x > -1.35) {
+        giftLid.rotation.x = Math.max(-1.35, giftLid.rotation.x - 3.2 * dt);
+      }
+      if (cdMesh.visible) {
+        cdMesh.rotation.y += 2.8 * dt;
+        cdMesh.position.y = 0.16 + Math.sin(elapsed * 4) * 0.025;
+      }
+
       if (skyBanner.visible) {
-        skyBanner.position.y = 3.1 + Math.sin(clock.elapsedTime * 2) * 0.12;
+        skyBanner.position.y = 3.1 + Math.sin(elapsed * 2) * 0.12;
       }
 
       if (charWalkingToBell) {
@@ -809,7 +938,7 @@
           dir.normalize();
           characterGroup.position.addScaledVector(dir, 2.1 * dt);
           characterGroup.lookAt(target.x, 0, target.z);
-          const walkCycle = Math.sin(clock.elapsedTime * 11);
+          const walkCycle = Math.sin(elapsed * 11);
           characterGroup.position.y = Math.abs(walkCycle) * 0.05;
           legL.rotation.x = walkCycle * 0.45;
           legR.rotation.x = -walkCycle * 0.45;
@@ -830,15 +959,15 @@
         characterGroup.lookAt(camera.position.x, 0, camera.position.z);
       }
 
-      // Iluminar botón de mano cuando hay algo interactuable cerca
       const camPos = camera.position;
       const canInteract =
         (stage === 0 && pickupStar.visible && camPos.distanceTo(pickupStar.position) < 2.4) ||
         (stage === 1 && camPos.distanceTo(treeGroup.position) < 3.1) ||
         (stage === 2 && camPos.distanceTo(switchGroup.position) < 2.6) ||
-        (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.7) ||
-        (stage === 5 && camPos.distanceTo(tvGroup.position) < 3.1) ||
-        (stage === 6 && camPos.distanceTo(balconyButton.position) < 2.6);
+        (stage === 4 && camPos.distanceTo(characterGroup.position) < 2.8) ||
+        (stage === 5 && camPos.distanceTo(characterGroup.position) < 2.8) ||
+        (stage === 6 && camPos.distanceTo(tvGroup.position) < 3.1) ||
+        (stage === 7 && camPos.distanceTo(balconyButton.position) < 2.6);
 
       handBtn.classList.toggle('active', canInteract);
 
