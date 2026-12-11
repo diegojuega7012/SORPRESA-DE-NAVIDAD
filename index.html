@@ -120,8 +120,9 @@
   </style>
 </head>
 <body>
-  <!-- Video para la televisión al insertar el CD -->
-  <video id="tvVideo" src="./1209 (2)(1).mp4" playsinline webkit-playsinline loop preload="auto" style="display:none;"></video>
+  <video id="tvVideo" playsinline webkit-playsinline loop preload="auto" crossorigin="anonymous" style="display:none;">
+    <source src="./1209 (2)(1).mp4" type="video/mp4" />
+  </video>
 
   <div id="startOverlay">
     <h2>🎄</h2>
@@ -181,18 +182,22 @@
       const mat = new THREE.MeshStandardMaterial({
         color: 0xffd633,
         emissive: 0xffb703,
-        emissiveIntensity: 0.85,
-        metalness: 0.3,
+        emissiveIntensity: 0.9,
+        metalness: 0.2,
         roughness: 0.25
       });
       return new THREE.Mesh(geom, mat);
     }
 
     // --- Iluminación ---
-    const ambientLight = new THREE.AmbientLight(0x2c3852, 0.48);
+    const ambientLight = new THREE.AmbientLight(0x4c5d82, 0.85);
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0xb8d0ff, 0.7);
+    const frontFillLight = new THREE.DirectionalLight(0xfff4dc, 0.85);
+    frontFillLight.position.set(2, 6, 8);
+    scene.add(frontFillLight);
+
+    const moonLight = new THREE.DirectionalLight(0xb8d0ff, 0.65);
     moonLight.position.set(8, 16, -24);
     scene.add(moonLight);
 
@@ -497,113 +502,137 @@
     skyMessagePlane.visible = false;
     scene.add(skyMessagePlane);
 
-    // --- Árbol de Navidad inspirado en el del video ---
+    // --- Árbol de Navidad frondoso estilo ilustración navideña ---
     const treeGroup = new THREE.Group();
     treeGroup.position.set(-3.4, 0, -3.4);
 
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.22, 0.3, 0.65, 14),
-      new THREE.MeshStandardMaterial({ color: 0x5c3624, roughness: 0.8 })
+      new THREE.MeshStandardMaterial({ color: 0x6b3e26, roughness: 0.75 })
     );
     trunk.position.y = 0.32;
     treeGroup.add(trunk);
 
-    const foliageMat = new THREE.MeshStandardMaterial({
-      color: 0x2a7a2e,
-      roughness: 0.62,
+    const foliageGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x2e8b37,
+      roughness: 0.55,
       metalness: 0.05
     });
-    const tiers = [
-      { r: 1.45, h: 1.15, y: 1.05 },
-      { r: 1.22, h: 1.05, y: 1.65 },
-      { r: 0.96, h: 0.95, y: 2.2 },
-      { r: 0.68, h: 0.85, y: 2.72 },
-      { r: 0.42, h: 0.72, y: 3.18 }
-    ];
-    tiers.forEach((t) => {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 20), foliageMat);
-      cone.position.y = t.y;
-      treeGroup.add(cone);
+    const foliageLightMat = new THREE.MeshStandardMaterial({
+      color: 0x45a84b,
+      roughness: 0.5,
+      metalness: 0.05
     });
 
-    // Guirnalda dorada en espiral alrededor del árbol
+    // Ramas frondosas en forma de racimos/hojas alrededor de cada nivel
+    const tierConfigs = [
+      { y: 1.02, r: 1.38, branches: 18, scaleY: 0.52 },
+      { y: 1.52, r: 1.18, branches: 16, scaleY: 0.5 },
+      { y: 2.0,  r: 0.95, branches: 14, scaleY: 0.48 },
+      { y: 2.46, r: 0.72, branches: 12, scaleY: 0.46 },
+      { y: 2.88, r: 0.48, branches: 10, scaleY: 0.44 },
+      { y: 3.24, r: 0.25, branches: 6,  scaleY: 0.42 }
+    ];
+
+    tierConfigs.forEach((tier, tIdx) => {
+      const coreCone = new THREE.Mesh(
+        new THREE.ConeGeometry(tier.r * 0.82, 0.72, 16),
+        foliageGreenMat
+      );
+      coreCone.position.y = tier.y + 0.12;
+      treeGroup.add(coreCone);
+
+      for (let b = 0; b < tier.branches; b++) {
+        const angle = (b / tier.branches) * Math.PI * 2 + tIdx * 0.35;
+        const mat = b % 2 === 0 ? foliageGreenMat : foliageLightMat;
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(tier.r * 0.32, 12, 10), mat);
+        tuft.scale.set(1.25, tier.scaleY * 1.35, 1.05);
+        tuft.position.set(
+          Math.cos(angle) * tier.r * 0.78,
+          tier.y,
+          Math.sin(angle) * tier.r * 0.78
+        );
+        tuft.rotation.y = -angle;
+        tuft.rotation.z = -0.22;
+        treeGroup.add(tuft);
+      }
+    });
+
+    // Guirnalda dorada en espiral con cuentas luminosas
     const garlandPoints = [];
-    const garlandTurns = 4.2;
-    const garlandSteps = 90;
+    const garlandTurns = 3.8;
+    const garlandSteps = 84;
     for (let i = 0; i <= garlandSteps; i++) {
       const p = i / garlandSteps;
-      const y = 0.78 + p * 2.68;
-      const maxR = 1.38 * (1 - p * 0.76) + 0.04;
+      const y = 0.85 + p * 2.45;
+      const maxR = 1.32 * (1 - p * 0.76) + 0.08;
       const angle = p * Math.PI * 2 * garlandTurns;
       garlandPoints.push(new THREE.Vector3(Math.cos(angle) * maxR, y, Math.sin(angle) * maxR));
     }
     const garlandCurve = new THREE.CatmullRomCurve3(garlandPoints);
     const garlandMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(garlandCurve, 100, 0.032, 8, false),
+      new THREE.TubeGeometry(garlandCurve, 96, 0.026, 8, false),
       new THREE.MeshStandardMaterial({
         color: 0xffd166,
         emissive: 0xffb703,
-        emissiveIntensity: 0.25,
-        metalness: 0.5,
-        roughness: 0.3
+        emissiveIntensity: 0.35,
+        metalness: 0.4,
+        roughness: 0.25
       })
     );
     treeGroup.add(garlandMesh);
 
-    // Toques nevados y esferas navideñas (rojas y doradas)
-    const frostMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
-    for (let i = 0; i < 42; i++) {
-      const p = (i + 0.5) / 42;
-      const y = 0.82 + p * 2.55;
-      const radius = 1.32 * (1 - p * 0.74) + 0.05;
-      const angle = i * 1.18;
-      const frostDot = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), frostMat);
-      frostDot.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-      treeGroup.add(frostDot);
-    }
+    // Esferas navideñas rojas, doradas y blancas con tapita metálica
+    const ballColors = [0xe63946, 0xffd166, 0xfff8e7, 0xff4d6d];
+    for (let i = 0; i < 18; i++) {
+      const p = (i + 0.4) / 18;
+      const y = 0.92 + p * 2.25;
+      const radius = 1.25 * (1 - p * 0.72) + 0.14;
+      const angle = i * 2.35;
+      const colorHex = ballColors[i % ballColors.length];
 
-    const ornamentPalette = [0xe63946, 0xffd166, 0xff4d6d, 0xffbe0b];
-    for (let i = 0; i < 20; i++) {
-      const p = (i + 0.3) / 20;
-      const y = 0.9 + p * 2.4;
-      const radius = 1.34 * (1 - p * 0.72) + 0.06;
-      const angle = i * 2.15;
-      const ballColor = ornamentPalette[i % ornamentPalette.length];
-      const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 12, 12),
+      const ballGroup = new THREE.Group();
+      const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 14, 14),
         new THREE.MeshStandardMaterial({
-          color: ballColor,
-          roughness: 0.25,
-          metalness: 0.35
+          color: colorHex,
+          roughness: 0.22,
+          metalness: 0.25
         })
       );
-      ball.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-      treeGroup.add(ball);
+      const capMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.035, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.7, roughness: 0.2 })
+      );
+      capMesh.position.y = 0.095;
+      ballGroup.add(ballMesh, capMesh);
+      ballGroup.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      treeGroup.add(ballGroup);
     }
 
-    // Luces del árbol que se encienden con el interruptor
+    // Luces cálidas y de colores que titilan al encender el interruptor
     const treeLights = [];
-    const lightPalette = [0xffd166, 0xff4d6d, 0xffbe0b, 0xfff3b0, 0x38bdf8, 0x4ade80];
-    for (let i = 0; i < 36; i++) {
+    const lightPalette = [0xfff3b0, 0xff4d6d, 0xffbe0b, 0x72efdd, 0xffffff, 0xff9e00];
+    for (let i = 0; i < 34; i++) {
       const colorHex = lightPalette[i % lightPalette.length];
       const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.068, 10, 10),
+        new THREE.SphereGeometry(0.06, 10, 10),
         new THREE.MeshStandardMaterial({
           color: colorHex,
           emissive: 0x000000,
           emissiveIntensity: 0
         })
       );
-      const t = i / 35;
-      const y = 0.86 + t * 2.52;
-      const radius = 1.35 * (1 - t * 0.74) + 0.05;
-      const angle = i * 0.92;
+      const t = i / 33;
+      const y = 0.88 + t * 2.4;
+      const radius = 1.28 * (1 - t * 0.74) + 0.12;
+      const angle = i * 1.15;
       bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
       treeGroup.add(bulb);
-      treeLights.push({ mesh: bulb, colorHex, phase: i * 0.6 });
+      treeLights.push({ mesh: bulb, colorHex, phase: i * 0.65 });
     }
 
-    // Destello luminoso en el árbol (como el brillo del video)
+    // Destello luminoso brillante en el árbol
     const sparkleCanvas = document.createElement('canvas');
     sparkleCanvas.width = 128;
     sparkleCanvas.height = 128;
@@ -611,33 +640,33 @@
     spCtx.clearRect(0, 0, 128, 128);
     const spGrad = spCtx.createRadialGradient(64, 64, 2, 64, 64, 56);
     spGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    spGrad.addColorStop(0.35, 'rgba(255, 243, 176, 0.65)');
+    spGrad.addColorStop(0.35, 'rgba(255, 243, 176, 0.75)');
     spGrad.addColorStop(1, 'rgba(255, 243, 176, 0)');
     spCtx.fillStyle = spGrad;
     spCtx.fillRect(0, 0, 128, 128);
-    spCtx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    spCtx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
     spCtx.lineWidth = 4;
     spCtx.beginPath();
-    spCtx.moveTo(64, 8);
-    spCtx.lineTo(64, 120);
-    spCtx.moveTo(8, 64);
-    spCtx.lineTo(120, 64);
+    spCtx.moveTo(64, 6);
+    spCtx.lineTo(64, 122);
+    spCtx.moveTo(6, 64);
+    spCtx.lineTo(122, 64);
     spCtx.stroke();
 
     const treeSparkle = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: new THREE.CanvasTexture(sparkleCanvas),
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.85,
         depthWrite: false
       })
     );
-    treeSparkle.position.set(0.55, 1.65, 0.85);
-    treeSparkle.scale.set(0.65, 0.65, 1);
+    treeSparkle.position.set(0.45, 1.75, 0.85);
+    treeSparkle.scale.set(0.75, 0.75, 1);
     treeGroup.add(treeSparkle);
 
-    const topStar = createTreeStarMesh(0.38, 0.17, 0.09);
-    topStar.position.set(0, 3.75, 0);
+    const topStar = createTreeStarMesh(0.4, 0.18, 0.1);
+    topStar.position.set(0, 3.68, 0);
     topStar.visible = false;
     treeGroup.add(topStar);
     scene.add(treeGroup);
@@ -839,6 +868,7 @@
     videoTexture.colorSpace = THREE.SRGBColorSpace;
     videoTexture.minFilter = THREE.LinearFilter;
     videoTexture.magFilter = THREE.LinearFilter;
+    videoTexture.generateMipmaps = false;
 
     const standbyCanvas = document.createElement('canvas');
     standbyCanvas.width = 512;
@@ -1100,8 +1130,12 @@
         cdLed.material.emissive.setHex(0x06d6a0);
         tvScreenMat.map = videoTexture;
         tvScreenMat.needsUpdate = true;
+        tvVideo.muted = false;
         tvVideo.currentTime = 0;
-        tvVideo.play().catch(() => {});
+        tvVideo.play().catch(() => {
+          tvVideo.muted = true;
+          tvVideo.play().catch(() => {});
+        });
         videoPlaying = true;
         tvGlow.intensity = 2.8;
         stage = 7;
