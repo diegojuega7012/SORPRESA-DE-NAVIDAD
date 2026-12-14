@@ -165,11 +165,11 @@
     playsinline
     webkit-playsinline
     loop
-    preload="auto"
+    preload="metadata"
+    crossorigin="anonymous"
+    src="https://github.com/diegojuega7012/SORPRESA-DE-NAVIDAD/releases/download/v1.0/1209.2.1.mp4"
     style="display:none;"
-  >
-    <source src="https://github.com/diegojuega7012/SORPRESA-DE-NAVIDAD/releases/download/v1.0/1209.2.1.mp4" type="video/mp4" />
-  </video>
+  ></video>
 
   <div id="startOverlay">
     <h2>🎄</h2>
@@ -259,7 +259,7 @@
     tvGlow.position.set(3.2, 1.5, -5.8);
     scene.add(tvGlow);
 
-    // --- Domo de estrellas en toda la bóveda ---
+    // --- Domo de estrellas ---
     const starsGeo = new THREE.BufferGeometry();
     const starCount = 1400;
     const starPositions = new Float32Array(starCount * 3);
@@ -280,7 +280,7 @@
     const starField = new THREE.Points(starsGeo, starsMat);
     scene.add(starField);
 
-    // --- Luna llena brillante y definida ---
+    // --- Luna llena ---
     const moonCanvas = document.createElement('canvas');
     moonCanvas.width = 512;
     moonCanvas.height = 512;
@@ -738,10 +738,10 @@
     doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
-    // --- Osito en su lugar original ---
+    // --- Osito delante del timbre (x = 1.5, z = -5.55) ---
     const characterGroup = new THREE.Group();
-    characterGroup.position.set(5.1, 0, -4.4);
-    characterGroup.rotation.y = -0.35;
+    characterGroup.position.set(1.5, 0, -5.55);
+    characterGroup.rotation.y = 0;
     characterGroup.visible = false;
 
     const whiteFur = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.6 });
@@ -889,7 +889,7 @@
     characterGroup.add(giftGroup);
     scene.add(characterGroup);
 
-    // --- Televisión con respaldo visual si el stream remoto falla o tarda ---
+    // --- Televisión ---
     const tvGroup = new THREE.Group();
     tvGroup.position.set(3.2, 1.32, -6.62);
 
@@ -905,7 +905,7 @@
     const ctx = tvCanvas.getContext('2d');
     const tvTexture = new THREE.CanvasTexture(tvCanvas);
 
-    let tvPlayingFallback = false;
+    let tvPlayingActive = false;
 
     function drawTvScreen(message, subtext) {
       ctx.fillStyle = '#091220';
@@ -927,17 +927,26 @@
       tvTexture.needsUpdate = true;
     }
 
-    function drawFallbackVideoFrame(t) {
-      ctx.fillStyle = '#070b18';
+    function drawTvPlayingVisual(t) {
+      ctx.fillStyle = '#060a14';
       ctx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
 
-      for (let i = 0; i < 36; i++) {
-        const sx = ((i * 97 + t * 28) % (tvCanvas.width - 40)) + 20;
-        const sy = ((i * 53 + Math.sin(t * 2 + i) * 18) % (tvCanvas.height - 40)) + 20;
-        ctx.fillStyle = i % 2 === 0 ? '#ffd166' : '#ffffff';
+      for (let i = 0; i < 40; i++) {
+        const sx = ((i * 83 + t * 34) % (tvCanvas.width - 30)) + 15;
+        const sy = ((i * 47 + Math.sin(t * 2.2 + i) * 16) % (tvCanvas.height - 30)) + 15;
+        ctx.fillStyle = i % 3 === 0 ? '#ffd166' : '#ffffff';
         ctx.beginPath();
-        ctx.arc(sx, sy, (i % 3) + 1.5, 0, Math.PI * 2);
+        ctx.arc(sx, sy, (i % 3) + 1.4, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      const barCount = 18;
+      const barWidth = 14;
+      const startX = tvCanvas.width / 2 - (barCount * (barWidth + 6)) / 2;
+      for (let b = 0; b < barCount; b++) {
+        const h = 18 + Math.abs(Math.sin(t * 5 + b * 0.55)) * 56;
+        ctx.fillStyle = b % 2 === 0 ? '#ffd166' : '#ff4d6d';
+        ctx.fillRect(startX + b * (barWidth + 6), 275 - h, barWidth, h);
       }
 
       ctx.strokeStyle = '#ffd166';
@@ -945,17 +954,14 @@
       ctx.strokeRect(14, 14, tvCanvas.width - 28, tvCanvas.height - 28);
 
       ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 38px Arial';
+      ctx.font = 'bold 36px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText('🎄 FELIZ NAVIDAD 🎄', tvCanvas.width / 2, 145);
+      ctx.fillText('🎄 REPRODUCIENDO CD 🎄', tvCanvas.width / 2, 115);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '24px Arial';
-      ctx.fillText('CD reproduciéndose en la TV', tvCanvas.width / 2, 205);
+      ctx.font = '22px Arial';
+      ctx.fillText('Audio activo desde el CD', tvCanvas.width / 2, 165);
 
-      ctx.fillStyle = '#8ef9e8';
-      ctx.font = '18px Arial';
-      ctx.fillText('(Video de Release en espera de red/CORS)', tvCanvas.width / 2, 255);
       tvTexture.needsUpdate = true;
     }
 
@@ -967,13 +973,29 @@
     tvVideoTexture.minFilter = THREE.LinearFilter;
     tvVideoTexture.magFilter = THREE.LinearFilter;
 
-    let useRealVideoTexture = false;
-    tvVideo.addEventListener('playing', () => {
-      if (tvVideo.readyState >= 2 && tvVideo.videoWidth > 0) {
-        useRealVideoTexture = true;
-        tvScreenMat.map = tvVideoTexture;
-        tvScreenMat.needsUpdate = true;
+    let canRenderVideoFrame = false;
+    function checkVideoFrameReady() {
+      if (!tvVideo.paused && !tvVideo.ended && tvVideo.readyState >= 2 && tvVideo.videoWidth > 0) {
+        try {
+          const testCanvas = document.createElement('canvas');
+          testCanvas.width = 16;
+          testCanvas.height = 9;
+          const tctx = testCanvas.getContext('2d');
+          tctx.drawImage(tvVideo, 0, 0, 16, 9);
+          canRenderVideoFrame = true;
+          tvScreenMat.map = tvVideoTexture;
+          tvScreenMat.needsUpdate = true;
+        } catch (_err) {
+          canRenderVideoFrame = false;
+          tvScreenMat.map = tvTexture;
+          tvScreenMat.needsUpdate = true;
+        }
       }
+    }
+
+    tvVideo.addEventListener('playing', checkVideoFrameReady);
+    tvVideo.addEventListener('timeupdate', () => {
+      if (!canRenderVideoFrame) checkVideoFrameReady();
     });
 
     const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvTexture });
@@ -1208,13 +1230,13 @@
       }
 
       doorbell.getWorldPosition(worldPos);
-      if (playerPos.distanceTo(worldPos) < 2.2) {
+      if (playerPos.distanceTo(worldPos) < 2.4) {
         return { type: 'doorbell' };
       }
 
       if (characterGroup.visible) {
         giftGroup.getWorldPosition(worldPos);
-        if (playerPos.distanceTo(worldPos) < 2.5) {
+        if (playerPos.distanceTo(worldPos) < 2.6) {
           if (!giftOpened) return { type: 'openGift' };
           if (!hasCd) return { type: 'takeCd' };
         }
@@ -1227,7 +1249,7 @@
       }
 
       balconyButton.getWorldPosition(worldPos);
-      if (playerPos.distanceTo(worldPos) < 2.4) {
+      if (playerPos.distanceTo(worldPos) < 2.5) {
         return { type: 'balconyBtn' };
       }
 
@@ -1253,7 +1275,8 @@
     }
 
     function startVideoOnTv() {
-      tvPlayingFallback = true;
+      tvPlayingActive = true;
+      canRenderVideoFrame = false;
       tvScreenMat.map = tvTexture;
       tvScreenMat.needsUpdate = true;
       tvAudioBtn.style.display = 'block';
@@ -1261,10 +1284,14 @@
       tvVideo.muted = false;
       tvAudioBtn.textContent = 'Sonido TV: ON';
 
-      tvVideo.play().catch(() => {
+      tvVideo.play().then(() => {
+        checkVideoFrameReady();
+      }).catch(() => {
         tvVideo.muted = true;
         tvAudioBtn.textContent = 'Sonido TV: OFF';
-        tvVideo.play().catch(() => {});
+        tvVideo.play().then(() => {
+          checkVideoFrameReady();
+        }).catch(() => {});
       });
     }
 
@@ -1287,7 +1314,7 @@
       } else if (target.type === 'doorbell') {
         doorbellRang = true;
         characterGroup.visible = true;
-        showHint('¡El osito llegó con un regalo!');
+        showHint('¡El osito apareció delante del timbre!');
       } else if (target.type === 'openGift') {
         giftOpened = true;
         giftLid.rotation.x = -1.25;
@@ -1327,16 +1354,16 @@
 
     // --- Colisiones con paso libre al balcón ---
     function clampPlayerPosition(pos) {
-      const isInBalconyZone = pos.z < -6.85;
-      const inDoorwayX = pos.x > -1.95 && pos.x < 0.35;
+      const inBalconyDoorwayX = pos.x > -2.0 && pos.x < 0.4;
+      const alreadyOnBalcony = pos.z < -7.05 && pos.x >= -4.0 && pos.x <= 2.4;
 
-      if (isInBalconyZone) {
-        if (pos.z > -7.25 && !inDoorwayX) {
-          pos.z = -6.8;
-          pos.x = Math.max(-6.6, Math.min(6.6, pos.x));
-        } else {
+      if (pos.z < -6.7) {
+        if (inBalconyDoorwayX || alreadyOnBalcony) {
           pos.x = Math.max(-3.85, Math.min(2.25, pos.x));
-          pos.z = Math.max(-10.15, Math.min(-6.6, pos.z));
+          pos.z = Math.max(-10.2, Math.min(-6.6, pos.z));
+        } else {
+          pos.z = -6.7;
+          pos.x = Math.max(-6.6, Math.min(6.6, pos.x));
         }
       } else {
         pos.x = Math.max(-6.6, Math.min(6.6, pos.x));
@@ -1386,8 +1413,8 @@
         handBtn.classList.remove('active');
       }
 
-      if (tvPlayingFallback && !useRealVideoTexture) {
-        drawFallbackVideoFrame(elapsed);
+      if (tvPlayingActive && !canRenderVideoFrame) {
+        drawTvPlayingVisual(elapsed);
       }
 
       if (pickupStar.visible) {
