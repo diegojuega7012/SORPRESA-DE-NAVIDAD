@@ -1052,7 +1052,6 @@
     let hasCd = false;
     let cdInserted = false;
 
-    // Temporizador de fuegos artificiales: 20 s total; mensaje entre 10 s y 20 s
     let fireworksTimer = 0;
     const FIREWORKS_DURATION = 20;
     const MESSAGE_START_TIME = 10;
@@ -1209,14 +1208,14 @@
 
       if (characterGroup.visible && !bearWalking) {
         giftGroup.getWorldPosition(worldPos);
-        if (playerPos.distanceTo(worldPos) < 2.6) {
+        if (playerPos.distanceTo(worldPos) < 2.8) {
           if (!giftOpened) return { type: 'openGift' };
           if (!hasCd) return { type: 'takeCd' };
         }
       }
 
-      cdDrive.getWorldPosition(worldPos);
-      if (playerPos.distanceTo(worldPos) < 2.8) {
+      tvGroup.getWorldPosition(worldPos);
+      if (playerPos.distanceTo(worldPos) < 3.6) {
         if (hasCd && !cdInserted) return { type: 'insertCd' };
         if (cdInserted) return { type: 'toggleTvPlay' };
       }
@@ -1319,7 +1318,7 @@
         rocketTimer = 0;
         launchRocket();
         launchRocket();
-        showHint('¡Fuegos artificiales activados!');
+        showHint('FELIZ NAVIDAD');
       }
     }
 
@@ -1381,7 +1380,6 @@
         clampPlayerPosition(camera.position);
       }
 
-      // Caminata del osito hasta delante del timbre
       if (bearWalking && characterGroup.visible) {
         const toTarget = new THREE.Vector3().subVectors(bearTargetPos, characterGroup.position);
         const dist = toTarget.length();
@@ -1441,7 +1439,6 @@
         }
       });
 
-      // Fuegos artificiales (20 s total) y mensaje (desde los 10 s hasta los 20 s = 10 s de duración)
       if (fireworksTimer > 0) {
         fireworksTimer = Math.max(0, fireworksTimer - dt);
         const timeElapsedInShow = FIREWORKS_DURATION - fireworksTimer;
