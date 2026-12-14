@@ -165,8 +165,7 @@
     playsinline
     webkit-playsinline
     loop
-    preload="metadata"
-    crossorigin="anonymous"
+    preload="auto"
     src="https://github.com/diegojuega7012/SORPRESA-DE-NAVIDAD/releases/download/v1.0/1209.2.1.mp4"
     style="display:none;"
   ></video>
@@ -396,7 +395,6 @@
     frontWall.position.set(0, 2.3, 7);
     scene.add(leftWall, rightWall, frontWall);
 
-    // Pared trasera con abertura hacia el balconcito (entre x = -2.0 y x = 0.4)
     const backWallLeft = new THREE.Mesh(new THREE.BoxGeometry(5.0, 4.6, 0.3), wallMat);
     backWallLeft.position.set(-4.5, 2.3, -7);
     const backWallRight = new THREE.Mesh(new THREE.BoxGeometry(6.6, 4.6, 0.3), wallMat);
@@ -428,7 +426,6 @@
       scene.add(post);
     }
 
-    // Botón del balcón
     const pedestal = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.95, 0.45),
       new THREE.MeshStandardMaterial({ color: 0x2e3240 })
@@ -443,7 +440,7 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    // --- Fuegos artificiales ---
+    // --- Fuegos artificiales ágiles ---
     const fireworksGroup = new THREE.Group();
     scene.add(fireworksGroup);
 
@@ -456,11 +453,11 @@
       const startX = -7.5 + Math.random() * 13.5;
       const startY = 1.6;
       const startZ = -12 - Math.random() * 10;
-      const burstY = 5.8 + Math.random() * 6.5;
+      const burstY = 5.4 + Math.random() * 5.8;
       const colorHex = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
 
       const rocketMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.SphereGeometry(0.115, 8, 8),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
       rocketMesh.position.set(startX, startY, startZ);
@@ -468,8 +465,8 @@
 
       rockets.push({
         mesh: rocketMesh,
-        speedY: 10.5 + Math.random() * 3.0,
-        driftX: (Math.random() - 0.5) * 1.4,
+        speedY: 16.5 + Math.random() * 4.5,
+        driftX: (Math.random() - 0.5) * 2.2,
         burstY,
         colorHex,
         trailTimer: 0
@@ -483,22 +480,22 @@
       );
       tMesh.position.copy(pos);
       fireworksGroup.add(tMesh);
-      trails.push({ mesh: tMesh, life: 0.35, maxLife: 0.35 });
+      trails.push({ mesh: tMesh, life: 0.25, maxLife: 0.25 });
     }
 
     function explodeFirework(pos, colorHex) {
-      const count = 56;
+      const count = 64;
       for (let i = 0; i < count; i++) {
         const sparkColor = i % 5 === 0 ? 0xffffff : colorHex;
         const sparkMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.085, 6, 6),
+          new THREE.SphereGeometry(0.09, 6, 6),
           new THREE.MeshBasicMaterial({ color: sparkColor, transparent: true, opacity: 1 })
         );
         sparkMesh.position.copy(pos);
 
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI;
-        const speed = 2.8 + Math.random() * 5.2;
+        const speed = 4.6 + Math.random() * 6.8;
 
         const vel = new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
@@ -507,7 +504,7 @@
         );
 
         fireworksGroup.add(sparkMesh);
-        sparks.push({ mesh: sparkMesh, vel, life: 1.35, maxLife: 1.35 });
+        sparks.push({ mesh: sparkMesh, vel, life: 1.05, maxLife: 1.05 });
       }
     }
 
@@ -738,10 +735,11 @@
     doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
-    // --- Osito delante del timbre (x = 1.5, z = -5.55) ---
+    // --- Osito que camina hasta delante del timbre ---
     const characterGroup = new THREE.Group();
-    characterGroup.position.set(1.5, 0, -5.55);
-    characterGroup.rotation.y = 0;
+    const bearStartPos = new THREE.Vector3(4.8, 0, -1.2);
+    const bearTargetPos = new THREE.Vector3(1.5, 0, -5.55);
+    characterGroup.position.copy(bearStartPos);
     characterGroup.visible = false;
 
     const whiteFur = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.6 });
@@ -960,7 +958,7 @@
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '22px Arial';
-      ctx.fillText('Audio activo desde el CD', tvCanvas.width / 2, 165);
+      ctx.fillText('Escuchando música del CD', tvCanvas.width / 2, 165);
 
       tvTexture.needsUpdate = true;
     }
@@ -968,36 +966,6 @@
     drawTvScreen('TV', '');
 
     const tvVideo = document.getElementById('tvVideo');
-    const tvVideoTexture = new THREE.VideoTexture(tvVideo);
-    tvVideoTexture.colorSpace = THREE.SRGBColorSpace;
-    tvVideoTexture.minFilter = THREE.LinearFilter;
-    tvVideoTexture.magFilter = THREE.LinearFilter;
-
-    let canRenderVideoFrame = false;
-    function checkVideoFrameReady() {
-      if (!tvVideo.paused && !tvVideo.ended && tvVideo.readyState >= 2 && tvVideo.videoWidth > 0) {
-        try {
-          const testCanvas = document.createElement('canvas');
-          testCanvas.width = 16;
-          testCanvas.height = 9;
-          const tctx = testCanvas.getContext('2d');
-          tctx.drawImage(tvVideo, 0, 0, 16, 9);
-          canRenderVideoFrame = true;
-          tvScreenMat.map = tvVideoTexture;
-          tvScreenMat.needsUpdate = true;
-        } catch (_err) {
-          canRenderVideoFrame = false;
-          tvScreenMat.map = tvTexture;
-          tvScreenMat.needsUpdate = true;
-        }
-      }
-    }
-
-    tvVideo.addEventListener('playing', checkVideoFrameReady);
-    tvVideo.addEventListener('timeupdate', () => {
-      if (!canRenderVideoFrame) checkVideoFrameReady();
-    });
-
     const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvTexture });
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(2.08, 1.14),
@@ -1079,10 +1047,15 @@
     let hasStar = false;
     let starPlaced = false;
     let doorbellRang = false;
+    let bearWalking = false;
     let giftOpened = false;
     let hasCd = false;
     let cdInserted = false;
-    let fireworksActive = false;
+
+    // Temporizador de fuegos artificiales: 20 s total; mensaje entre 10 s y 20 s
+    let fireworksTimer = 0;
+    const FIREWORKS_DURATION = 20;
+    const MESSAGE_START_TIME = 10;
     let rocketTimer = 0;
 
     let yaw = 0;
@@ -1234,7 +1207,7 @@
         return { type: 'doorbell' };
       }
 
-      if (characterGroup.visible) {
+      if (characterGroup.visible && !bearWalking) {
         giftGroup.getWorldPosition(worldPos);
         if (playerPos.distanceTo(worldPos) < 2.6) {
           if (!giftOpened) return { type: 'openGift' };
@@ -1276,7 +1249,6 @@
 
     function startVideoOnTv() {
       tvPlayingActive = true;
-      canRenderVideoFrame = false;
       tvScreenMat.map = tvTexture;
       tvScreenMat.needsUpdate = true;
       tvAudioBtn.style.display = 'block';
@@ -1284,14 +1256,10 @@
       tvVideo.muted = false;
       tvAudioBtn.textContent = 'Sonido TV: ON';
 
-      tvVideo.play().then(() => {
-        checkVideoFrameReady();
-      }).catch(() => {
+      tvVideo.play().catch(() => {
         tvVideo.muted = true;
         tvAudioBtn.textContent = 'Sonido TV: OFF';
-        tvVideo.play().then(() => {
-          checkVideoFrameReady();
-        }).catch(() => {});
+        tvVideo.play().catch(() => {});
       });
     }
 
@@ -1312,9 +1280,15 @@
         topStar.visible = true;
         showHint('¡La estrella brilla en lo alto del árbol!');
       } else if (target.type === 'doorbell') {
-        doorbellRang = true;
-        characterGroup.visible = true;
-        showHint('¡El osito apareció delante del timbre!');
+        if (!doorbellRang) {
+          doorbellRang = true;
+          characterGroup.position.copy(bearStartPos);
+          characterGroup.visible = true;
+          bearWalking = true;
+          showHint('¡El osito viene caminando!');
+        } else if (!characterGroup.visible) {
+          characterGroup.visible = true;
+        }
       } else if (target.type === 'openGift') {
         giftOpened = true;
         giftLid.rotation.x = -1.25;
@@ -1339,11 +1313,13 @@
           showHint('Pausado en la TV');
         }
       } else if (target.type === 'balconyBtn') {
-        fireworksActive = true;
-        skyMessagePlane.visible = true;
+        fireworksTimer = FIREWORKS_DURATION;
+        skyMessagePlane.visible = false;
+        skyMessageMat.opacity = 0;
+        rocketTimer = 0;
         launchRocket();
         launchRocket();
-        showHint('¡Feliz Navidad!');
+        showHint('¡Fuegos artificiales activados!');
       }
     }
 
@@ -1352,7 +1328,6 @@
       handleInteract();
     });
 
-    // --- Colisiones con paso libre al balcón ---
     function clampPlayerPosition(pos) {
       const inBalconyDoorwayX = pos.x > -2.0 && pos.x < 0.4;
       const alreadyOnBalcony = pos.z < -7.05 && pos.x >= -4.0 && pos.x <= 2.4;
@@ -1406,6 +1381,34 @@
         clampPlayerPosition(camera.position);
       }
 
+      // Caminata del osito hasta delante del timbre
+      if (bearWalking && characterGroup.visible) {
+        const toTarget = new THREE.Vector3().subVectors(bearTargetPos, characterGroup.position);
+        const dist = toTarget.length();
+        const walkSpeed = 2.1 * dt;
+
+        if (dist > 0.05) {
+          toTarget.normalize();
+          characterGroup.position.addScaledVector(toTarget, Math.min(walkSpeed, dist));
+          const targetAngle = Math.atan2(toTarget.x, toTarget.z);
+          characterGroup.rotation.y = targetAngle;
+
+          const stepSwing = Math.sin(elapsed * 11) * 0.45;
+          legL.rotation.x = stepSwing;
+          legR.rotation.x = -stepSwing;
+          armL.rotation.x = -stepSwing * 0.7;
+          characterGroup.position.y = Math.abs(Math.cos(elapsed * 11)) * 0.03;
+        } else {
+          characterGroup.position.copy(bearTargetPos);
+          characterGroup.position.y = 0;
+          characterGroup.rotation.y = 0;
+          legL.rotation.x = 0;
+          legR.rotation.x = 0;
+          armL.rotation.x = 0;
+          bearWalking = false;
+        }
+      }
+
       const nearby = getNearbyTarget();
       if (nearby) {
         handBtn.classList.add('active');
@@ -1413,7 +1416,7 @@
         handBtn.classList.remove('active');
       }
 
-      if (tvPlayingActive && !canRenderVideoFrame) {
+      if (tvPlayingActive) {
         drawTvPlayingVisual(elapsed);
       }
 
@@ -1438,14 +1441,32 @@
         }
       });
 
-      if (fireworksActive) {
+      // Fuegos artificiales (20 s total) y mensaje (desde los 10 s hasta los 20 s = 10 s de duración)
+      if (fireworksTimer > 0) {
+        fireworksTimer = Math.max(0, fireworksTimer - dt);
+        const timeElapsedInShow = FIREWORKS_DURATION - fireworksTimer;
+
         rocketTimer -= dt;
         if (rocketTimer <= 0) {
           launchRocket();
-          rocketTimer = 0.65 + Math.random() * 0.55;
+          rocketTimer = 0.42 + Math.random() * 0.35;
         }
-        if (skyMessageMat.opacity < 1) {
-          skyMessageMat.opacity = Math.min(1, skyMessageMat.opacity + dt * 0.8);
+
+        if (timeElapsedInShow >= MESSAGE_START_TIME && fireworksTimer > 0) {
+          skyMessagePlane.visible = true;
+          if (fireworksTimer < 1.2) {
+            skyMessageMat.opacity = Math.max(0, fireworksTimer / 1.2);
+          } else {
+            skyMessageMat.opacity = Math.min(1, skyMessageMat.opacity + dt * 1.4);
+          }
+        } else {
+          skyMessagePlane.visible = false;
+          skyMessageMat.opacity = 0;
+        }
+
+        if (fireworksTimer === 0) {
+          skyMessagePlane.visible = false;
+          skyMessageMat.opacity = 0;
         }
       }
 
@@ -1456,7 +1477,7 @@
         r.trailTimer -= dt;
         if (r.trailTimer <= 0) {
           spawnTrail(r.mesh.position, r.colorHex);
-          r.trailTimer = 0.04;
+          r.trailTimer = 0.03;
         }
         if (r.mesh.position.y >= r.burstY) {
           explodeFirework(r.mesh.position, r.colorHex);
@@ -1489,7 +1510,7 @@
           s.mesh.material.dispose();
           sparks.splice(i, 1);
         } else {
-          s.vel.y -= 3.2 * dt;
+          s.vel.y -= 4.8 * dt;
           s.mesh.position.addScaledVector(s.vel, dt);
           s.mesh.material.opacity = s.life / s.maxLife;
         }
