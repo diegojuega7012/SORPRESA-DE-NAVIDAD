@@ -38,8 +38,8 @@
       top: 16px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(12, 18, 32, 0.85);
-      border: 1px solid rgba(255, 209, 102, 0.6);
+      background: rgba(12, 18, 32, 0.88);
+      border: 1px solid rgba(255, 209, 102, 0.65);
       color: #ffd166;
       padding: 8px 14px;
       border-radius: 10px;
@@ -55,7 +55,6 @@
       opacity: 1;
     }
 
-    /* Botón discreto de audio cuando el CD está reproduciéndose en la tele */
     #tvAudioBtn {
       display: none;
       position: fixed;
@@ -161,14 +160,12 @@
   <div id="hintBanner"></div>
   <button id="tvAudioBtn" type="button">Sonido TV: ON</button>
 
-  <!-- Video oculto que alimenta directamente la pantalla 3D de la TV -->
   <video
     id="tvVideo"
     playsinline
     webkit-playsinline
     loop
     preload="auto"
-    crossorigin="anonymous"
     style="display:none;"
   >
     <source src="https://github.com/diegojuega7012/SORPRESA-DE-NAVIDAD/releases/download/v1.0/1209.2.1.mp4" type="video/mp4" />
@@ -185,7 +182,6 @@
     <div id="joystickKnob"></div>
   </div>
 
-  <!-- Botón de mano estilo Granny -->
   <button id="handBtn" type="button" aria-label="Interactuar">
     <svg viewBox="0 0 24 24">
       <path d="M18.5 8.5c-.83 0-1.5.67-1.5 1.5v3h-.5V6.5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5V13h-.5V5.5c0-.83-.67-1.5-1.5-1.5S10 4.67 10 5.5V13h-.5V7.5c0-.83-.67-1.5-1.5-1.5S6.5 6.67 6.5 7.5v8.22l-1.92-1.92a1.49 1.49 0 0 0-2.12 0c-.58.58-.58 1.54 0 2.12l4.79 4.79c.94.94 2.21 1.47 3.54 1.47h4.71c2.76 0 5-2.24 5-5V10c0-.83-.67-1.5-1.5-1.5z"/>
@@ -447,7 +443,7 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    // --- Fuegos artificiales seguidos con estela y explosiones amplias ---
+    // --- Fuegos artificiales ---
     const fireworksGroup = new THREE.Group();
     scene.add(fireworksGroup);
 
@@ -515,7 +511,7 @@
       }
     }
 
-    // --- Mensaje en el cielo de un solo color ---
+    // --- Mensaje en el cielo ---
     const skyMsgCanvas = document.createElement('canvas');
     skyMsgCanvas.width = 1400;
     skyMsgCanvas.height = 300;
@@ -552,7 +548,7 @@
     skyMessagePlane.visible = false;
     scene.add(skyMessagePlane);
 
-    // --- Árbol de Navidad inspirado en el video (frondoso, con esferas, guirnalda y destellos) ---
+    // --- Árbol de Navidad ---
     const treeGroup = new THREE.Group();
     treeGroup.position.set(-3.4, 0, -3.4);
 
@@ -566,7 +562,6 @@
     const pineDeepMat = new THREE.MeshStandardMaterial({ color: 0x1e6b2e, roughness: 0.65 });
     const pineBrightMat = new THREE.MeshStandardMaterial({ color: 0x2f9442, roughness: 0.58 });
 
-    // 7 capas frondosas superpuestas para lograr la silueta redondeada y voluminosa del video
     const pineLayers = [
       { r: 1.56, h: 0.88, y: 0.92 },
       { r: 1.38, h: 0.84, y: 1.32 },
@@ -584,7 +579,6 @@
       treeGroup.add(cone);
     });
 
-    // Guirnalda dorada en espiral suave como en el árbol del video
     const garlandPoints = [];
     const garlandTurns = 3.5;
     const garlandSteps = 90;
@@ -608,7 +602,6 @@
     );
     treeGroup.add(garlandMesh);
 
-    // Esferas rojas y doradas repartidas por el árbol
     const ornamentSpots = [
       { y: 0.86, r: 1.42, a: 0.3,  c: 0xe63946 },
       { y: 0.88, r: 1.40, a: 1.9,  c: 0xffd166 },
@@ -644,7 +637,6 @@
       treeGroup.add(ball);
     });
 
-    // Destellos / luces tipo "sparkles" del video en el árbol
     const sparkleCanvas = document.createElement('canvas');
     sparkleCanvas.width = 64;
     sparkleCanvas.height = 64;
@@ -714,7 +706,7 @@
     treeGroup.add(topStar);
     scene.add(treeGroup);
 
-    // --- Interruptor en pared para prender el árbol ---
+    // --- Interruptor en pared ---
     const switchGroup = new THREE.Group();
     switchGroup.position.set(-6.8, 1.35, -3.4);
 
@@ -732,12 +724,12 @@
     switchGroup.add(treeSwitchBtn);
     scene.add(switchGroup);
 
-    // --- Estrella de árbol para recoger ---
+    // --- Estrella para recoger ---
     const pickupStar = createTreeStarMesh(0.28, 0.12, 0.07);
     pickupStar.position.set(4.8, 0.7, 3.8);
     scene.add(pickupStar);
 
-    // --- Timbre en su posición original ---
+    // --- Timbre ---
     const doorbell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16),
       new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x660000 })
@@ -746,10 +738,10 @@
     doorbell.position.set(1.5, 1.4, -6.82);
     scene.add(doorbell);
 
-    // --- Osito en su lugar original con regalo que se abre y CD adentro ---
+    // --- Osito en su lugar original ---
     const characterGroup = new THREE.Group();
-    characterGroup.position.set(5.4, 0, -1.5);
-    characterGroup.rotation.y = -0.55;
+    characterGroup.position.set(5.1, 0, -4.4);
+    characterGroup.rotation.y = -0.35;
     characterGroup.visible = false;
 
     const whiteFur = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.6 });
@@ -897,7 +889,7 @@
     characterGroup.add(giftGroup);
     scene.add(characterGroup);
 
-    // --- Televisión con ranura / entrada para CD y video directo en su pantalla ---
+    // --- Televisión con respaldo visual si el stream remoto falla o tarda ---
     const tvGroup = new THREE.Group();
     tvGroup.position.set(3.2, 1.32, -6.62);
 
@@ -908,10 +900,12 @@
     tvGroup.add(tvFrame);
 
     const tvCanvas = document.createElement('canvas');
-    tvCanvas.width = 512;
-    tvCanvas.height = 256;
+    tvCanvas.width = 640;
+    tvCanvas.height = 360;
     const ctx = tvCanvas.getContext('2d');
     const tvTexture = new THREE.CanvasTexture(tvCanvas);
+
+    let tvPlayingFallback = false;
 
     function drawTvScreen(message, subtext) {
       ctx.fillStyle = '#091220';
@@ -921,17 +915,50 @@
       ctx.strokeRect(12, 12, tvCanvas.width - 24, tvCanvas.height - 24);
 
       ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 42px Arial';
+      ctx.font = 'bold 44px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText(message, tvCanvas.width / 2, 120);
+      ctx.fillText(message, tvCanvas.width / 2, 155);
 
       if (subtext) {
         ctx.fillStyle = '#ffffff';
-        ctx.font = '22px Arial';
-        ctx.fillText(subtext, tvCanvas.width / 2, 172);
+        ctx.font = '24px Arial';
+        ctx.fillText(subtext, tvCanvas.width / 2, 215);
       }
       tvTexture.needsUpdate = true;
     }
+
+    function drawFallbackVideoFrame(t) {
+      ctx.fillStyle = '#070b18';
+      ctx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
+
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 97 + t * 28) % (tvCanvas.width - 40)) + 20;
+        const sy = ((i * 53 + Math.sin(t * 2 + i) * 18) % (tvCanvas.height - 40)) + 20;
+        ctx.fillStyle = i % 2 === 0 ? '#ffd166' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 3) + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(14, 14, tvCanvas.width - 28, tvCanvas.height - 28);
+
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 38px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('🎄 FELIZ NAVIDAD 🎄', tvCanvas.width / 2, 145);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '24px Arial';
+      ctx.fillText('CD reproduciéndose en la TV', tvCanvas.width / 2, 205);
+
+      ctx.fillStyle = '#8ef9e8';
+      ctx.font = '18px Arial';
+      ctx.fillText('(Video de Release en espera de red/CORS)', tvCanvas.width / 2, 255);
+      tvTexture.needsUpdate = true;
+    }
+
     drawTvScreen('TV', '');
 
     const tvVideo = document.getElementById('tvVideo');
@@ -939,6 +966,15 @@
     tvVideoTexture.colorSpace = THREE.SRGBColorSpace;
     tvVideoTexture.minFilter = THREE.LinearFilter;
     tvVideoTexture.magFilter = THREE.LinearFilter;
+
+    let useRealVideoTexture = false;
+    tvVideo.addEventListener('playing', () => {
+      if (tvVideo.readyState >= 2 && tvVideo.videoWidth > 0) {
+        useRealVideoTexture = true;
+        tvScreenMat.map = tvVideoTexture;
+        tvScreenMat.needsUpdate = true;
+      }
+    });
 
     const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvTexture });
     const tvScreen = new THREE.Mesh(
@@ -1017,7 +1053,6 @@
       showHint('Explora la sala y el balcón');
     });
 
-    // Estado de progresión
     let treeLightsOn = false;
     let hasStar = false;
     let starPlaced = false;
@@ -1028,7 +1063,6 @@
     let fireworksActive = false;
     let rocketTimer = 0;
 
-    // --- Controles de cámara y movimiento ---
     let yaw = 0;
     let pitch = 0;
     camera.rotation.order = 'YXZ';
@@ -1148,7 +1182,6 @@
       }
     });
 
-    // --- Detección de interacción cercana ---
     const worldPos = new THREE.Vector3();
 
     function getNearbyTarget() {
@@ -1156,13 +1189,13 @@
 
       switchGroup.getWorldPosition(worldPos);
       if (playerPos.distanceTo(worldPos) < 2.4) {
-        return { type: 'switch', label: treeLightsOn ? 'Apagar luces del árbol' : 'Encender luces del árbol' };
+        return { type: 'switch' };
       }
 
       if (!hasStar && pickupStar.visible) {
         pickupStar.getWorldPosition(worldPos);
         if (playerPos.distanceTo(worldPos) < 2.3) {
-          return { type: 'pickupStar', label: 'Recoger estrella' };
+          return { type: 'pickupStar' };
         }
       }
 
@@ -1170,40 +1203,32 @@
         treeGroup.getWorldPosition(worldPos);
         worldPos.y = 2.5;
         if (playerPos.distanceTo(worldPos) < 3.4) {
-          return { type: 'placeStar', label: 'Colocar estrella en el árbol' };
+          return { type: 'placeStar' };
         }
       }
 
       doorbell.getWorldPosition(worldPos);
       if (playerPos.distanceTo(worldPos) < 2.2) {
-        return { type: 'doorbell', label: 'Tocar el timbre' };
+        return { type: 'doorbell' };
       }
 
       if (characterGroup.visible) {
         giftGroup.getWorldPosition(worldPos);
         if (playerPos.distanceTo(worldPos) < 2.5) {
-          if (!giftOpened) {
-            return { type: 'openGift', label: 'Abrir regalo' };
-          }
-          if (!hasCd) {
-            return { type: 'takeCd', label: 'Tomar el CD' };
-          }
+          if (!giftOpened) return { type: 'openGift' };
+          if (!hasCd) return { type: 'takeCd' };
         }
       }
 
       cdDrive.getWorldPosition(worldPos);
       if (playerPos.distanceTo(worldPos) < 2.8) {
-        if (hasCd && !cdInserted) {
-          return { type: 'insertCd', label: 'Insertar CD en la TV' };
-        }
-        if (cdInserted) {
-          return { type: 'toggleTvPlay', label: tvVideo.paused ? 'Reproducir en la TV' : 'Pausar TV' };
-        }
+        if (hasCd && !cdInserted) return { type: 'insertCd' };
+        if (cdInserted) return { type: 'toggleTvPlay' };
       }
 
       balconyButton.getWorldPosition(worldPos);
       if (playerPos.distanceTo(worldPos) < 2.4) {
-        return { type: 'balconyBtn', label: fireworksActive ? 'Lanzar más fuegos artificiales' : 'Activar fuegos artificiales' };
+        return { type: 'balconyBtn' };
       }
 
       return null;
@@ -1228,7 +1253,8 @@
     }
 
     function startVideoOnTv() {
-      tvScreenMat.map = tvVideoTexture;
+      tvPlayingFallback = true;
+      tvScreenMat.map = tvTexture;
       tvScreenMat.needsUpdate = true;
       tvAudioBtn.style.display = 'block';
       tvVideo.currentTime = 0;
@@ -1236,7 +1262,6 @@
       tvAudioBtn.textContent = 'Sonido TV: ON';
 
       tvVideo.play().catch(() => {
-        // Si el navegador bloquea autoplay con sonido, arranca en silencio para mostrar el video en la TV
         tvVideo.muted = true;
         tvAudioBtn.textContent = 'Sonido TV: OFF';
         tvVideo.play().catch(() => {});
@@ -1281,10 +1306,10 @@
       } else if (target.type === 'toggleTvPlay') {
         if (tvVideo.paused) {
           tvVideo.play().catch(() => {});
-          showHint('Reproduciendo video en la TV');
+          showHint('Reproduciendo en la TV');
         } else {
           tvVideo.pause();
-          showHint('Video pausado en la TV');
+          showHint('Pausado en la TV');
         }
       } else if (target.type === 'balconyBtn') {
         fireworksActive = true;
@@ -1300,21 +1325,18 @@
       handleInteract();
     });
 
-    // --- Colisiones suaves ---
+    // --- Colisiones con paso libre al balcón ---
     function clampPlayerPosition(pos) {
-      const inBalconyOpening = pos.x > -1.9 && pos.x < 0.3 && pos.z < -6.7 && pos.z > -10.35;
+      const isInBalconyZone = pos.z < -6.85;
+      const inDoorwayX = pos.x > -1.95 && pos.x < 0.35;
 
-      if (pos.z < -6.85) {
-        if (inBalconyOpening) {
-          pos.x = Math.max(-1.85, Math.min(0.25, pos.x));
-          pos.z = Math.max(-10.3, pos.z);
+      if (isInBalconyZone) {
+        if (pos.z > -7.25 && !inDoorwayX) {
+          pos.z = -6.8;
+          pos.x = Math.max(-6.6, Math.min(6.6, pos.x));
         } else {
-          if (pos.x >= -3.95 && pos.x <= 2.35 && pos.z >= -10.35) {
-            pos.x = Math.max(-3.9, Math.min(2.3, pos.x));
-            pos.z = Math.max(-10.3, Math.min(-7.15, pos.z));
-          } else {
-            pos.z = -6.75;
-          }
+          pos.x = Math.max(-3.85, Math.min(2.25, pos.x));
+          pos.z = Math.max(-10.15, Math.min(-6.6, pos.z));
         }
       } else {
         pos.x = Math.max(-6.6, Math.min(6.6, pos.x));
@@ -1322,7 +1344,6 @@
       }
     }
 
-    // --- Bucle principal ---
     const clock = new THREE.Clock();
 
     function animate() {
@@ -1365,6 +1386,10 @@
         handBtn.classList.remove('active');
       }
 
+      if (tvPlayingFallback && !useRealVideoTexture) {
+        drawFallbackVideoFrame(elapsed);
+      }
+
       if (pickupStar.visible) {
         pickupStar.rotation.y += 1.4 * dt;
         pickupStar.position.y = 0.7 + Math.sin(elapsed * 2.5) * 0.06;
@@ -1376,7 +1401,6 @@
         cdMesh.rotation.y += 2.2 * dt;
       }
 
-      // Parpadeo de destellos y luces del árbol
       treeLights.forEach((l) => {
         const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.8 + l.phase);
         const sScale = (treeLightsOn ? 0.22 : 0.14) + wave * (treeLightsOn ? 0.14 : 0.08);
@@ -1387,7 +1411,6 @@
         }
       });
 
-      // Fuegos artificiales
       if (fireworksActive) {
         rocketTimer -= dt;
         if (rocketTimer <= 0) {
