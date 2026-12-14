@@ -440,7 +440,7 @@
     balconyButton.position.set(-2.8, 0.99, -9.5);
     scene.add(balconyButton);
 
-    // --- Fuegos artificiales ágiles ---
+    // --- Fuegos artificiales rápidos y abundantes ---
     const fireworksGroup = new THREE.Group();
     scene.add(fireworksGroup);
 
@@ -450,14 +450,14 @@
     const fireworkColors = [0xff2a55, 0xffbe0b, 0x00e5ff, 0x38ff7a, 0xff5ef0, 0xff9e00];
 
     function launchRocket() {
-      const startX = -7.5 + Math.random() * 13.5;
+      const startX = -8.5 + Math.random() * 15.5;
       const startY = 1.6;
-      const startZ = -12 - Math.random() * 10;
-      const burstY = 5.4 + Math.random() * 5.8;
+      const startZ = -11.5 - Math.random() * 11;
+      const burstY = 5.0 + Math.random() * 6.2;
       const colorHex = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
 
       const rocketMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.115, 8, 8),
+        new THREE.SphereGeometry(0.11, 8, 8),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
       rocketMesh.position.set(startX, startY, startZ);
@@ -465,37 +465,43 @@
 
       rockets.push({
         mesh: rocketMesh,
-        speedY: 16.5 + Math.random() * 4.5,
-        driftX: (Math.random() - 0.5) * 2.2,
+        speedY: 22.0 + Math.random() * 6.5,
+        driftX: (Math.random() - 0.5) * 3.2,
         burstY,
         colorHex,
         trailTimer: 0
       });
     }
 
+    function launchBurst(count = 4) {
+      for (let i = 0; i < count; i++) {
+        launchRocket();
+      }
+    }
+
     function spawnTrail(pos, colorHex) {
       const tMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.065, 6, 6),
+        new THREE.SphereGeometry(0.06, 6, 6),
         new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 })
       );
       tMesh.position.copy(pos);
       fireworksGroup.add(tMesh);
-      trails.push({ mesh: tMesh, life: 0.25, maxLife: 0.25 });
+      trails.push({ mesh: tMesh, life: 0.2, maxLife: 0.2 });
     }
 
     function explodeFirework(pos, colorHex) {
-      const count = 64;
+      const count = 52;
       for (let i = 0; i < count; i++) {
         const sparkColor = i % 5 === 0 ? 0xffffff : colorHex;
         const sparkMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.09, 6, 6),
+          new THREE.SphereGeometry(0.085, 6, 6),
           new THREE.MeshBasicMaterial({ color: sparkColor, transparent: true, opacity: 1 })
         );
         sparkMesh.position.copy(pos);
 
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI;
-        const speed = 4.6 + Math.random() * 6.8;
+        const speed = 5.8 + Math.random() * 7.8;
 
         const vel = new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
@@ -504,7 +510,7 @@
         );
 
         fireworksGroup.add(sparkMesh);
-        sparks.push({ mesh: sparkMesh, vel, life: 1.05, maxLife: 1.05 });
+        sparks.push({ mesh: sparkMesh, vel, life: 0.9, maxLife: 0.9 });
       }
     }
 
@@ -903,7 +909,18 @@
     const ctx = tvCanvas.getContext('2d');
     const tvTexture = new THREE.CanvasTexture(tvCanvas);
 
+    // Canvas dedicado para capturar y proyectar los cuadros reales del <video>
+    const videoCaptureCanvas = document.createElement('canvas');
+    videoCaptureCanvas.width = 640;
+    videoCaptureCanvas.height = 360;
+    const vCtx = videoCaptureCanvas.getContext('2d');
+    const videoCaptureTexture = new THREE.CanvasTexture(videoCaptureCanvas);
+    videoCaptureTexture.colorSpace = THREE.SRGBColorSpace;
+    videoCaptureTexture.minFilter = THREE.LinearFilter;
+    videoCaptureTexture.magFilter = THREE.LinearFilter;
+
     let tvPlayingActive = false;
+    let videoCanvasBlockedByCors = false;
 
     function drawTvScreen(message, subtext) {
       ctx.fillStyle = '#091220';
@@ -929,36 +946,27 @@
       ctx.fillStyle = '#060a14';
       ctx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
 
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 48; i++) {
         const sx = ((i * 83 + t * 34) % (tvCanvas.width - 30)) + 15;
         const sy = ((i * 47 + Math.sin(t * 2.2 + i) * 16) % (tvCanvas.height - 30)) + 15;
         ctx.fillStyle = i % 3 === 0 ? '#ffd166' : '#ffffff';
         ctx.beginPath();
-        ctx.arc(sx, sy, (i % 3) + 1.4, 0, Math.PI * 2);
+        ctx.arc(sx, sy, (i % 3) + 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const barCount = 18;
+      const barCount = 22;
       const barWidth = 14;
       const startX = tvCanvas.width / 2 - (barCount * (barWidth + 6)) / 2;
       for (let b = 0; b < barCount; b++) {
-        const h = 18 + Math.abs(Math.sin(t * 5 + b * 0.55)) * 56;
+        const h = 24 + Math.abs(Math.sin(t * 5.2 + b * 0.55)) * 110;
         ctx.fillStyle = b % 2 === 0 ? '#ffd166' : '#ff4d6d';
-        ctx.fillRect(startX + b * (barWidth + 6), 275 - h, barWidth, h);
+        ctx.fillRect(startX + b * (barWidth + 6), 285 - h, barWidth, h);
       }
 
       ctx.strokeStyle = '#ffd166';
       ctx.lineWidth = 6;
       ctx.strokeRect(14, 14, tvCanvas.width - 28, tvCanvas.height - 28);
-
-      ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 36px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('🎄 REPRODUCIENDO CD 🎄', tvCanvas.width / 2, 115);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '22px Arial';
-      ctx.fillText('Escuchando música del CD', tvCanvas.width / 2, 165);
 
       tvTexture.needsUpdate = true;
     }
@@ -973,6 +981,32 @@
     );
     tvScreen.position.z = 0.1;
     tvGroup.add(tvScreen);
+
+    function updateTvFrame(elapsed) {
+      if (!tvPlayingActive) return;
+
+      if (!videoCanvasBlockedByCors && !tvVideo.paused && !tvVideo.ended && tvVideo.readyState >= 2) {
+        try {
+          vCtx.drawImage(tvVideo, 0, 0, videoCaptureCanvas.width, videoCaptureCanvas.height);
+          // Verifica si el canvas quedó contaminado por CORS al leer píxeles
+          vCtx.getImageData(0, 0, 1, 1);
+          videoCaptureTexture.needsUpdate = true;
+          if (tvScreenMat.map !== videoCaptureTexture) {
+            tvScreenMat.map = videoCaptureTexture;
+            tvScreenMat.needsUpdate = true;
+          }
+          return;
+        } catch (_err) {
+          videoCanvasBlockedByCors = true;
+        }
+      }
+
+      if (tvScreenMat.map !== tvTexture) {
+        tvScreenMat.map = tvTexture;
+        tvScreenMat.needsUpdate = true;
+      }
+      drawTvPlayingVisual(elapsed);
+    }
 
     const cdDrive = new THREE.Mesh(
       new THREE.BoxGeometry(0.95, 0.16, 0.24),
@@ -1248,8 +1282,7 @@
 
     function startVideoOnTv() {
       tvPlayingActive = true;
-      tvScreenMat.map = tvTexture;
-      tvScreenMat.needsUpdate = true;
+      videoCanvasBlockedByCors = false;
       tvAudioBtn.style.display = 'block';
       tvVideo.currentTime = 0;
       tvVideo.muted = false;
@@ -1316,8 +1349,7 @@
         skyMessagePlane.visible = false;
         skyMessageMat.opacity = 0;
         rocketTimer = 0;
-        launchRocket();
-        launchRocket();
+        launchBurst(6);
         showHint('FELIZ NAVIDAD');
       }
     }
@@ -1414,9 +1446,7 @@
         handBtn.classList.remove('active');
       }
 
-      if (tvPlayingActive) {
-        drawTvPlayingVisual(elapsed);
-      }
+      updateTvFrame(elapsed);
 
       if (pickupStar.visible) {
         pickupStar.rotation.y += 1.4 * dt;
@@ -1445,8 +1475,8 @@
 
         rocketTimer -= dt;
         if (rocketTimer <= 0) {
-          launchRocket();
-          rocketTimer = 0.42 + Math.random() * 0.35;
+          launchBurst(2 + Math.floor(Math.random() * 2));
+          rocketTimer = 0.11 + Math.random() * 0.1;
         }
 
         if (timeElapsedInShow >= MESSAGE_START_TIME && fireworksTimer > 0) {
@@ -1474,7 +1504,7 @@
         r.trailTimer -= dt;
         if (r.trailTimer <= 0) {
           spawnTrail(r.mesh.position, r.colorHex);
-          r.trailTimer = 0.03;
+          r.trailTimer = 0.025;
         }
         if (r.mesh.position.y >= r.burstY) {
           explodeFirework(r.mesh.position, r.colorHex);
@@ -1507,7 +1537,7 @@
           s.mesh.material.dispose();
           sparks.splice(i, 1);
         } else {
-          s.vel.y -= 4.8 * dt;
+          s.vel.y -= 5.6 * dt;
           s.mesh.position.addScaledVector(s.vel, dt);
           s.mesh.material.opacity = s.life / s.maxLife;
         }
