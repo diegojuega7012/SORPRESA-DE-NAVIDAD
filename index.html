@@ -55,7 +55,7 @@
       opacity: 1;
     }
 
-    /* Ventana de video más grande en la parte superior derecha */
+    /* Ventana de video grande en la parte superior derecha */
     #videoCornerBox {
       display: none;
       position: fixed;
@@ -69,6 +69,7 @@
       background: #091220;
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.8);
       z-index: 18;
+      transform: translateZ(0);
     }
     #videoCornerBox video {
       display: block;
@@ -77,6 +78,7 @@
       max-height: 270px;
       object-fit: cover;
       background: #000;
+      transform: translateZ(0);
     }
 
     #tvAudioBtn {
@@ -222,9 +224,9 @@
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 180);
     camera.position.set(0, 1.7, 5.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
@@ -936,6 +938,7 @@
     const tvTexture = new THREE.CanvasTexture(tvCanvas);
 
     let tvPlayingActive = false;
+    let lastTvCanvasUpdate = 0;
 
     function drawTvScreen(message, subtext) {
       ctx.fillStyle = '#091220';
@@ -994,41 +997,36 @@
     let userPausedVideo = false;
     let stallRecoverTimeout = null;
 
-    function resumeVideoSafely() {
+    function tryPlaySmooth() {
       if (!tvPlayingActive || userPausedVideo) return;
-      tvVideo.play().catch(() => {});
+      if (tvVideo.paused) {
+        tvVideo.play().catch(() => {});
+      }
     }
 
     tvVideo.addEventListener('waiting', () => {
       if (!tvPlayingActive || userPausedVideo) return;
       clearTimeout(stallRecoverTimeout);
       stallRecoverTimeout = setTimeout(() => {
-        if (!tvPlayingActive || userPausedVideo) return;
-        if (tvVideo.readyState >= 2) {
-          tvVideo.play().catch(() => {});
-        } else {
-          tvVideo.load();
-          tvVideo.play().catch(() => {});
-        }
-      }, 1500);
-    });
-
-    tvVideo.addEventListener('canplay', () => {
-      clearTimeout(stallRecoverTimeout);
-      resumeVideoSafely();
-    });
-
-    tvVideo.addEventListener('playing', () => {
-      clearTimeout(stallRecoverTimeout);
+        tryPlaySmooth();
+      }, 900);
     });
 
     tvVideo.addEventListener('stalled', () => {
       if (!tvPlayingActive || userPausedVideo) return;
       clearTimeout(stallRecoverTimeout);
       stallRecoverTimeout = setTimeout(() => {
-        if (!tvPlayingActive || userPausedVideo) return;
-        tvVideo.play().catch(() => {});
-      }, 1500);
+        tryPlaySmooth();
+      }, 1200);
+    });
+
+    tvVideo.addEventListener('canplay', () => {
+      clearTimeout(stallRecoverTimeout);
+      tryPlaySmooth();
+    });
+
+    tvVideo.addEventListener('playing', () => {
+      clearTimeout(stallRecoverTimeout);
     });
 
     const tvScreen = new THREE.Mesh(
@@ -1101,6 +1099,7 @@
 
     playBtn.addEventListener('click', () => {
       startOverlay.style.display = 'none';
+      tvVideo.load();
       if (renderer.domElement.requestPointerLock && window.innerWidth > 768) {
         renderer.domElement.requestPointerLock();
       }
@@ -1480,7 +1479,8 @@
         handBtn.classList.remove('active');
       }
 
-      if (tvPlayingActive) {
+      if (tvPlayingActive && elapsed - lastTvCanvasUpdate >= 0.12) {
+        lastTvCanvasUpdate = elapsed;
         drawTvPlayingVisual(elapsed);
       }
 
