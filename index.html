@@ -55,14 +55,14 @@
       opacity: 1;
     }
 
-    /* Ventana de video grande en la parte superior derecha */
+    /* Ventana de video más grande en la parte superior derecha */
     #videoCornerBox {
       display: none;
       position: fixed;
       top: 58px;
       right: 16px;
-      width: 320px;
-      max-width: 54vw;
+      width: 380px;
+      max-width: 65vw;
       border-radius: 14px;
       overflow: hidden;
       border: 2px solid rgba(255, 209, 102, 0.9);
@@ -74,7 +74,7 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: 220px;
+      max-height: 270px;
       object-fit: cover;
       background: #000;
     }
@@ -991,6 +991,46 @@
     const tvVideo = document.getElementById('tvVideo');
     const videoCornerBox = document.getElementById('videoCornerBox');
 
+    let userPausedVideo = false;
+    let stallRecoverTimeout = null;
+
+    function resumeVideoSafely() {
+      if (!tvPlayingActive || userPausedVideo) return;
+      tvVideo.play().catch(() => {});
+    }
+
+    tvVideo.addEventListener('waiting', () => {
+      if (!tvPlayingActive || userPausedVideo) return;
+      clearTimeout(stallRecoverTimeout);
+      stallRecoverTimeout = setTimeout(() => {
+        if (!tvPlayingActive || userPausedVideo) return;
+        if (tvVideo.readyState >= 2) {
+          tvVideo.play().catch(() => {});
+        } else {
+          tvVideo.load();
+          tvVideo.play().catch(() => {});
+        }
+      }, 1500);
+    });
+
+    tvVideo.addEventListener('canplay', () => {
+      clearTimeout(stallRecoverTimeout);
+      resumeVideoSafely();
+    });
+
+    tvVideo.addEventListener('playing', () => {
+      clearTimeout(stallRecoverTimeout);
+    });
+
+    tvVideo.addEventListener('stalled', () => {
+      if (!tvPlayingActive || userPausedVideo) return;
+      clearTimeout(stallRecoverTimeout);
+      stallRecoverTimeout = setTimeout(() => {
+        if (!tvPlayingActive || userPausedVideo) return;
+        tvVideo.play().catch(() => {});
+      }, 1500);
+    });
+
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(2.08, 1.14),
       new THREE.MeshBasicMaterial({ map: tvTexture })
@@ -1054,7 +1094,7 @@
     tvAudioBtn.addEventListener('click', () => {
       tvVideo.muted = !tvVideo.muted;
       tvAudioBtn.textContent = tvVideo.muted ? 'Sonido TV: OFF' : 'Sonido TV: ON';
-      if (!tvVideo.muted && tvVideo.paused) {
+      if (!tvVideo.muted && tvVideo.paused && !userPausedVideo) {
         tvVideo.play().catch(() => {});
       }
     });
@@ -1272,6 +1312,7 @@
 
     function startVideoAndTv() {
       tvPlayingActive = true;
+      userPausedVideo = false;
       videoCornerBox.style.display = 'block';
       tvAudioBtn.style.display = 'block';
       tvVideo.currentTime = 0;
@@ -1327,10 +1368,13 @@
         startVideoAndTv();
         showHint('CD insertado en la TV');
       } else if (target.type === 'toggleTvPlay') {
-        if (tvVideo.paused) {
+        if (tvVideo.paused || userPausedVideo) {
+          userPausedVideo = false;
           tvVideo.play().catch(() => {});
           showHint('Reproduciendo en la TV');
         } else {
+          userPausedVideo = true;
+          clearTimeout(stallRecoverTimeout);
           tvVideo.pause();
           showHint('Pausado en la TV');
         }
